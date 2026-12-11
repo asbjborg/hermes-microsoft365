@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "microsoft365",
+  "version": "0.1.0",
+  "description": "Work with Outlook, Calendar, Teams, Planner, OneDrive and SharePoint through a local Microsoft 365 connection.",
+  "repository": "https://github.com/asbjborg/hermes-microsoft365",
+  "keywords": ["microsoft365", "outlook", "teams", "planner", "onedrive", "sharepoint"],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "m365": {
+          "timeout": 180
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+import { Server } from '@modelcontextprotocol/server';
+import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { bridge } from '../lib/bridge.mjs';
+import { profile, SetupError, version } from '../lib/config.mjs';
+
+try {
+  const connection = await bridge(profile());
+  const server = new Server({ name: 'hermes-microsoft365', version }, { capabilities: { tools: {} } });
+  server.setRequestHandler('tools/list', async () => ({ tools: connection.tools }));
+  server.setRequestHandler('tools/call', async (request, ctx) => {
+    try {
+      return await connection.call(request.params, ctx.mcpReq.signal);
+    } catch (error) {
+      const text = error instanceof SetupError ? error.message :
+        'Request failed. Check npm run doctor and sign-in. Verify any change in Microsoft 365 before retrying.';
+      return { isError: true, content: [{ type: 'text', text }] };
+    }
+  });
+  server.onclose = () => connection.close().catch(() => {
+    console.error('Microsoft 365 cleanup failed.');
+    process.exitCode = 1;
+  });
+  await server.connect(new StdioServerTransport());
+} catch (error) {
+  console.error(error instanceof SetupError ? error.message : 'Microsoft 365 startup failed. Run npm run doctor.');
+  process.exitCode = 1;
+}

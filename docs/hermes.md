@@ -1,0 +1,77 @@
+# Hermes Desktop on Windows
+
+Use the local agent on the same Windows account as setup. A remote agent needs its own installation and account.
+The [Windows guide](https://hermesagent.com/docs/user-guide/windows-native) covers the signed Desktop package for Windows 11 22H2 or later.
+[Canary](https://hermesagent.com/docs/getting-started/updating) uses the `hermes-canary.exe` CLI alias.
+
+## Install from a checkout
+
+1. Select the intended local agent in Hermes. Check the CLI profile with `hermes-canary.exe config path`.
+2. Open PowerShell in this checkout. Install dependencies with Node.js 24 or newer.
+3. Check the proposed profile and source paths. Then enable the plugin.
+
+```powershell
+npm.cmd ci --ignore-scripts --omit=optional
+.\scripts\install-hermes.ps1 -Preview
+.\scripts\install-hermes.ps1
+```
+
+For stable Hermes, add `-HermesCommand hermes.exe` to both installer commands. Check support for portable plugins in that build first.
+The preview runs Hermes validation without linking or enabling the plugin. Hermes can initialize its own cache.
+
+The installer creates a directory junction at `plugins\microsoft365` under the profile reported by the CLI.
+It calls Hermes to enable the plugin and checks the enabled list. It keeps existing installations intact.
+This checkout stays executable. Review changes before switching branches or updating dependencies. Keep it in a trusted, local directory.
+
+## Verify the plugin
+
+Restart Hermes Desktop and open a new chat in the same local profile. Keep demo mode selected.
+
+> Load microsoft365:m365-briefing. Use the m365 tools to brief me on today's inbox, schedule and Planner tasks. Report missing sources.
+
+Expect the fictional Harbor launch. The [portable plugin loader](https://hermesagent.com/docs/developer-guide/plugins#portable-agent-plugins-v1-packages)
+registers skills under `microsoft365:` and the stdio server as `m365`.
+For example, Hermes presents `list-mail-messages` as `mcp__m365__list_mail_messages`.
+The model may discover tools through Hermes tool search.
+
+## Diagnose missing tools
+
+```powershell
+hermes-canary.exe config path
+hermes-canary.exe plugins list --enabled --user
+hermes-canary.exe plugins doctor microsoft365 --ci
+npm.cmd run doctor
+npm.cmd run demo
+```
+
+- Check the profile path and confirm `microsoft365` appears in the enabled list.
+- Plugin Doctor can report zero native Python tools and hooks. This package provides MCP tools.
+- In Canary 26.1209.6.5445, `mcp list`, `mcp get` and `mcp test` inspect the profile's direct server entries.
+  An empty result there is normal for this package.
+- A direct `mcp_servers.m365` entry takes precedence. A second plugin with the same server name also causes a conflict.
+  Resolve the conflict before using the tools. Avoid adding another server manually.
+- Check the agent's tool settings if the plugin is enabled but the tools remain hidden.
+  Hermes can further restrict the tools selected during setup.
+- Restart Desktop after changing the selection. Check that the account and CLI use the same `HERMES_M365_HOME` if you override it.
+
+## Repeat the Canary test
+
+Run `node tests/hermes.mjs` after installing the dependencies. Allow about two minutes.
+The test uses temporary homes for Hermes and Microsoft 365. It uses separate gateway locks, a loopback model and synthetic mail.
+It checks the preview, installation, plugin discovery, all three skills, one selected tool and removal.
+Tool Search stays off in this test so it can inspect the exact list that reaches the model.
+This tests the Canary CLI and gateway. The Desktop window and interactive sign-in still need a user check.
+
+## Disable or remove
+
+Run `hermes-canary.exe plugins disable microsoft365` to pause the integration.
+To remove the checkout junction, run these commands from its original directory.
+
+```powershell
+.\scripts\install-hermes.ps1 -Remove -Preview
+.\scripts\install-hermes.ps1 -Remove
+```
+
+Restart Desktop. The script disables the plugin and removes only the matching junction.
+It leaves your checkout and account settings in place. Use `npm run logout` to clear the local session.
+If installation stopped after creating the junction, retry the installer or use the same removal command.

@@ -1,0 +1,123 @@
+// Optional Windows integration test. The loopback server stands in for the model.
+import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
+import { starter } from '../lib/config.mjs';
+
+assert.equal(process.platform, 'win32', 'Run this test on a Windows machine with Hermes Canary.');
+const root = resolve(import.meta.dirname, '..');
+const aliases = join(process.env.USERPROFILE, 'AppData', 'Local', 'Microsoft', 'WindowsApps');
+const cli = join(aliases, 'hermes-canary.exe');
+const profile = mkdtempSync(join(tmpdir(), 'M365 Canary '));
+const env = {
+  PATH: [aliases, dirname(process.execPath), process.env.PATH].join(';'),
+  SYSTEMROOT: process.env.SYSTEMROOT, WINDIR: process.env.WINDIR,
+  PATHEXT: process.env.PATHEXT, COMSPEC: process.env.COMSPEC,
+  HOME: profile, USERPROFILE: profile, TMP: profile, TEMP: profile,
+  APPDATA: join(profile, 'Roaming'), LOCALAPPDATA: join(profile, 'Local'),
+  XDG_STATE_HOME: join(profile, 'state'), HERMES_GATEWAY_LOCK_DIR: join(profile, 'locks'),
+  HERMES_HOME: join(profile, 'Hermes test'), HERMES_M365_HOME: join(profile, 'M365 test'),
+  HERMES_DISABLE_LAZY_INSTALLS: '1', NO_COLOR: '1', PYTHONUTF8: '1',
+  HTTP_PROXY: 'http://127.0.0.1:1', HTTPS_PROXY: 'http://127.0.0.1:1',
+  NO_PROXY: '127.0.0.1,localhost'
+};
+const link = join(env.HERMES_HOME, 'plugins', 'microsoft365');
+const run = async (command, ...args) => {
+  const { stdout } = await promisify(execFile)(command, args, {
+    cwd: profile, env, windowsHide: true, timeout: 90000
+  });
+  return stdout.trim();
+};
+const install = (...args) => run('powershell.exe', '-NoProfile', '-File',
+  join(root, 'scripts', 'install-hermes.ps1'), ...args);
+
+let discovered = [];
+let result = '', skillsLoaded = false;
+const model = createServer(async (req, res) => {
+  if (req.url !== '/v1/chat/completions') return res.writeHead(404).end();
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  const body = JSON.parse(Buffer.concat(chunks).toString());
+  const toolReply = body.messages.find(message => message.role === 'tool');
+  const message = { role: 'assistant' };
+  if (!Array.isArray(body.tools)) {
+    message.content = 'No tools exposed.';
+  } else if (toolReply) {
+    result = JSON.stringify(toolReply.content);
+    message.content = 'Fixture received.';
+  } else {
+    const prompt = JSON.stringify(body.messages);
+    skillsLoaded = ['Morning briefing', 'Meeting brief', 'Follow up on a request'].every(title => prompt.includes(title));
+    discovered = body.tools.map(tool => tool.function.name).filter(name => name.startsWith('mcp__m365__'));
+    message.tool_calls = [{
+      id: 'call_demo', type: 'function',
+      function: { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
+    }];
+  }
+  const finish = toolReply ? 'stop' : 'tool_calls';
+  const metadata = { id: 'local', created: 1, model: body.model };
+  if (body.stream) {
+    if (message.tool_calls) message.tool_calls[0].index = 0;
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    const data = (delta, reason) => 'data: ' + JSON.stringify({
+      ...metadata, object: 'chat.completion.chunk', choices: [{ index: 0, delta, finish_reason: reason }]
+    }) + '\n\n';
+    res.end(data(message, null) + data({}, finish) + 'data: [DONE]\n\n');
+  } else {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({
+      ...metadata, object: 'chat.completion', choices: [{ index: 0, message, finish_reason: finish }]
+    }));
+  }
+});
+
+try {
+  mkdirSync(env.HERMES_M365_HOME);
+  mkdirSync(env.HERMES_HOME);
+  model.listen(0, '127.0.0.1');
+  await once(model, 'listening');
+  const url = 'http://127.0.0.1:' + model.address().port + '/v1';
+  env.OPENAI_BASE_URL = url;
+  writeFileSync(join(env.HERMES_HOME, 'config.yaml'), JSON.stringify({
+    _config_version: 57,
+    model: { provider: 'custom', default: 'local-fixture', base_url: url, context_length: 128000 },
+    tools: { tool_search: { enabled: 'off' } },
+    gateway: { unmanaged_idle_exit_seconds: 2 }
+  }));
+  writeFileSync(join(env.HERMES_M365_HOME, 'settings.json'),
+    JSON.stringify({ ...starter(), tools: ['list-mail-messages'] }));
+  assert.equal(await run(cli, 'config', 'path'), join(env.HERMES_HOME, 'config.yaml'));
+  await install('-Preview');
+  assert(!existsSync(link), 'Preview modified the plugins directory');
+  console.log(await install());
+  console.log(await run(cli, 'plugins', 'doctor', 'microsoft365', '--ci'));
+  console.log(await run(cli, 'chat', '--provider', 'custom',
+    '--base-url', url,
+    '--model', 'local-fixture', '--api-key', 'fixture', '--max-turns', '3',
+    '--toolsets', 'm365', '--skills', 'microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up',
+    '--query', 'Read my demo inbox.'));
+  assert.deepEqual(discovered, ['mcp__m365__list_mail_messages']);
+  assert.match(result, /DEMO/);
+  assert.match(result, /Harbor/);
+  assert(skillsLoaded, 'Hermes did not load all three skills.');
+  console.log('Canary loaded all three skills, discovered one selected tool and read the synthetic inbox.');
+} finally {
+  model.close();
+  // Wait for this test's gateway to release its files before removing the Windows profile.
+  const lifecycle = join(env.HERMES_HOME, 'logs', 'gateway-exit-diag.log');
+  if (existsSync(lifecycle)) {
+    const exited = () => readFileSync(lifecycle, 'utf8').includes('"gateway.exit_clean"');
+    for (let i = 0; i < 30 && !exited(); i++) await sleep(1000);
+    assert(exited(), 'Temporary gateway has not yet exited.');
+  }
+  if (existsSync(link)) console.log(await install('-Remove'));
+  assert(!existsSync(link), 'The plugin junction still exists.');
+  assert.equal(dirname(profile), resolve(tmpdir()));
+  rmSync(profile, { recursive: true, maxRetries: 5 });
+}

@@ -1,0 +1,11 @@
+node_modules/
+msal.dpapi*
+settings.json*
+settings.invalid-*.json
+update.lock
+.env*
+*.log
+*.tgz
+.cache/
+__pycache__/
+.venv/
