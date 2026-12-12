@@ -1,0 +1,425 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "microsoft365",
+  "version": "1.0.0-rc.1",
+  "description": "Work with Outlook, Calendar, Teams, Planner, OneDrive and SharePoint through a local Microsoft 365 connection.",
+  "repository": "https://github.com/asbjborg/hermes-microsoft365",
+  "keywords": [
+    "microsoft365",
+    "outlook",
+    "teams",
+    "planner",
+    "onedrive",
+    "sharepoint"
+  ],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "m365": {
+          "timeout": 420
+        }
+      },
+      "config_schema": {
+        "mode": {
+          "type": "string",
+          "label": "Connection",
+          "choices": [
+            "demo",
+            "live"
+          ],
+          "default": "demo",
+          "description": "Demo uses sample data. For live access, save and select m365-setup in chat. On a headless host, use terminal sign-in."
+        },
+        "selection": {
+          "type": "string",
+          "label": "Tool selection",
+          "choices": [
+            "Manual",
+            "Starter",
+            "All reads",
+            "All 59 (send + delete)",
+            "None"
+          ],
+          "default": "Manual",
+          "description": "Only Manual uses the switches below. Presets override them and keep your picks. Starter enables 3 reads. All reads enables 42. All 59 includes writes, sends and deletion. Each live change needs approval."
+        },
+        "client": {
+          "type": "string",
+          "label": "Microsoft sign-in",
+          "choices": [
+            "builtin",
+            "custom"
+          ],
+          "default": "builtin",
+          "description": "Work or school accounts only. Built-in uses a private device code. Custom supports browser sign-in with a desktop http://localhost redirect or a device code."
+        },
+        "tenantId": {
+          "type": "string",
+          "label": "Custom app · Directory (tenant) ID",
+          "default": "",
+          "description": "Only for custom sign-in. Enter a GUID."
+        },
+        "clientId": {
+          "type": "string",
+          "label": "Custom app · Application (client) ID",
+          "default": "",
+          "description": "Only for custom sign-in. Enter a GUID. Never enter a client secret."
+        },
+        "list-mail-messages": {
+          "type": "boolean",
+          "label": "Outlook · List and search my mail",
+          "default": true,
+          "description": "Mail.Read"
+        },
+        "get-mail-message": {
+          "type": "boolean",
+          "label": "Outlook · Read a message",
+          "default": true,
+          "description": "Mail.Read"
+        },
+        "list-mail-folders": {
+          "type": "boolean",
+          "label": "Outlook · List mail folders",
+          "default": false,
+          "description": "Mail.Read"
+        },
+        "list-mail-folder-messages": {
+          "type": "boolean",
+          "label": "Outlook · Find messages in a folder",
+          "default": false,
+          "description": "Mail.Read · Use the inbox folder to exclude sent mail and drafts."
+        },
+        "list-mail-attachments": {
+          "type": "boolean",
+          "label": "Outlook · List attachments on a message",
+          "default": false,
+          "description": "Mail.Read · Graph can include attachment content."
+        },
+        "get-mail-attachment-content": {
+          "type": "boolean",
+          "label": "Outlook · Read attachment bytes",
+          "default": false,
+          "description": "Mail.Read · Only use small files. The response enters the chat context."
+        },
+        "create-draft-email": {
+          "type": "boolean",
+          "label": "Outlook · Save a draft",
+          "default": false,
+          "description": "Mail.ReadWrite · Write · Requires approval. · Review the draft in Outlook before sending."
+        },
+        "create-reply-draft": {
+          "type": "boolean",
+          "label": "Outlook · Save a reply as a draft",
+          "default": false,
+          "description": "Mail.ReadWrite · Write · Requires approval."
+        },
+        "send-mail": {
+          "type": "boolean",
+          "label": "Outlook · Send a new email",
+          "default": false,
+          "description": "Mail.Send · Send or notify · Requires approval. · Sends immediately after approval."
+        },
+        "delete-mail-message": {
+          "type": "boolean",
+          "label": "Outlook · Move a message to Deleted Items",
+          "default": false,
+          "description": "Mail.ReadWrite · Delete · Requires approval. · Outlook assigns a new ID to the moved message."
+        },
+        "list-shared-mailbox-messages": {
+          "type": "boolean",
+          "label": "Shared mail · List and search delegated mail",
+          "default": false,
+          "description": "Mail.Read.Shared · Requires Exchange access. Supply the mailbox address."
+        },
+        "get-shared-mailbox-message": {
+          "type": "boolean",
+          "label": "Shared mail · Read a delegated message",
+          "default": false,
+          "description": "Mail.Read.Shared"
+        },
+        "list-shared-mailbox-folders": {
+          "type": "boolean",
+          "label": "Shared mail · List delegated mail folders",
+          "default": false,
+          "description": "Mail.Read.Shared"
+        },
+        "list-shared-mailbox-folder-messages": {
+          "type": "boolean",
+          "label": "Shared mail · Find delegated mail in a folder",
+          "default": false,
+          "description": "Mail.Read.Shared"
+        },
+        "list-shared-mailbox-attachments": {
+          "type": "boolean",
+          "label": "Shared mail · List delegated attachments",
+          "default": false,
+          "description": "Mail.Read.Shared · Graph can include attachment content."
+        },
+        "get-shared-mailbox-attachment-content": {
+          "type": "boolean",
+          "label": "Shared mail · Read delegated attachment bytes",
+          "default": false,
+          "description": "Mail.Read.Shared · Only use small files. The response enters the chat context."
+        },
+        "create-shared-mailbox-draft": {
+          "type": "boolean",
+          "label": "Shared mail · Save a draft in another mailbox",
+          "default": false,
+          "description": "Mail.ReadWrite.Shared · Write · Requires approval."
+        },
+        "create-shared-mailbox-reply-draft": {
+          "type": "boolean",
+          "label": "Shared mail · Save a reply in another mailbox",
+          "default": false,
+          "description": "Mail.ReadWrite.Shared · Write · Requires approval."
+        },
+        "send-shared-mailbox-mail": {
+          "type": "boolean",
+          "label": "Shared mail · Send from another mailbox",
+          "default": false,
+          "description": "Mail.Send.Shared · Send or notify · Requires approval. · Exchange requires Full Access and either Send As or Send on Behalf."
+        },
+        "get-calendar-view": {
+          "type": "boolean",
+          "label": "Calendar · See my agenda for a date range",
+          "default": true,
+          "description": "Calendars.Read · Includes recurring events in the selected window."
+        },
+        "get-calendar-event": {
+          "type": "boolean",
+          "label": "Calendar · Read an event",
+          "default": false,
+          "description": "Calendars.Read"
+        },
+        "get-schedule": {
+          "type": "boolean",
+          "label": "Calendar · Check free/busy for people and rooms",
+          "default": false,
+          "description": "Calendars.Read · Requires a work or school account."
+        },
+        "create-calendar-event": {
+          "type": "boolean",
+          "label": "Calendar · Schedule an event",
+          "default": false,
+          "description": "Calendars.ReadWrite · Send or notify · Requires approval. · Adding attendees sends invitations."
+        },
+        "update-calendar-event": {
+          "type": "boolean",
+          "label": "Calendar · Change an event",
+          "default": false,
+          "description": "Calendars.ReadWrite · Send or notify · Requires approval. · Changes can notify attendees or cancel invitations."
+        },
+        "list-chats": {
+          "type": "boolean",
+          "label": "Teams · List my chats",
+          "default": false,
+          "description": "Chat.ReadBasic"
+        },
+        "list-chat-messages": {
+          "type": "boolean",
+          "label": "Teams · Read messages in a chat",
+          "default": false,
+          "description": "Chat.Read"
+        },
+        "list-joined-teams": {
+          "type": "boolean",
+          "label": "Teams · List my teams",
+          "default": false,
+          "description": "Team.ReadBasic.All"
+        },
+        "list-team-channels": {
+          "type": "boolean",
+          "label": "Teams · List channels in a team",
+          "default": false,
+          "description": "Channel.ReadBasic.All"
+        },
+        "list-channel-messages": {
+          "type": "boolean",
+          "label": "Teams · Read channel posts",
+          "default": false,
+          "description": "ChannelMessage.Read.All · Requires administrator consent."
+        },
+        "list-channel-message-replies": {
+          "type": "boolean",
+          "label": "Teams · Read replies to a channel post",
+          "default": false,
+          "description": "ChannelMessage.Read.All · Requires administrator consent."
+        },
+        "list-online-meetings": {
+          "type": "boolean",
+          "label": "Teams · Find a meeting by join URL",
+          "default": false,
+          "description": "OnlineMeetings.Read · Use the Teams join URL from a calendar event."
+        },
+        "list-meeting-transcripts": {
+          "type": "boolean",
+          "label": "Teams · Find transcripts for a meeting",
+          "default": false,
+          "description": "OnlineMeetingTranscript.Read.All · Requires administrator consent and access to the meeting."
+        },
+        "get-meeting-transcript-content": {
+          "type": "boolean",
+          "label": "Teams · Read a meeting transcript",
+          "default": false,
+          "description": "OnlineMeetingTranscript.Read.All · Requires administrator consent. Meeting policy can restrict access."
+        },
+        "send-chat-message": {
+          "type": "boolean",
+          "label": "Teams · Send a chat message",
+          "default": false,
+          "description": "ChatMessage.Send · Send or notify · Requires approval."
+        },
+        "send-channel-message": {
+          "type": "boolean",
+          "label": "Teams · Publish a channel post",
+          "default": false,
+          "description": "ChannelMessage.Send · Send or notify · Requires approval."
+        },
+        "reply-to-channel-message": {
+          "type": "boolean",
+          "label": "Teams · Reply to a channel post",
+          "default": false,
+          "description": "ChannelMessage.Send · Send or notify · Requires approval."
+        },
+        "list-planner-tasks": {
+          "type": "boolean",
+          "label": "Planner · List tasks assigned to me",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "list-group-planner-plans": {
+          "type": "boolean",
+          "label": "Planner · List plans for a group",
+          "default": false,
+          "description": "Tasks.Read · Supply a Microsoft 365 group ID."
+        },
+        "get-planner-plan": {
+          "type": "boolean",
+          "label": "Planner · Read a plan",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "list-plan-tasks": {
+          "type": "boolean",
+          "label": "Planner · List tasks in a plan",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "list-plan-buckets": {
+          "type": "boolean",
+          "label": "Planner · List buckets in a plan",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "get-planner-task": {
+          "type": "boolean",
+          "label": "Planner · Read a task and its version",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "get-planner-task-details": {
+          "type": "boolean",
+          "label": "Planner · Read notes and checklists",
+          "default": false,
+          "description": "Tasks.Read"
+        },
+        "create-planner-task": {
+          "type": "boolean",
+          "label": "Planner · Create a task",
+          "default": false,
+          "description": "Tasks.ReadWrite · Write · Requires approval. · Assignments can notify other people."
+        },
+        "update-planner-task": {
+          "type": "boolean",
+          "label": "Planner · Change a task or its assignments",
+          "default": false,
+          "description": "Tasks.ReadWrite · Write · Requires approval. · Read the task first for its latest ETag. Assignments can notify people."
+        },
+        "list-drives": {
+          "type": "boolean",
+          "label": "OneDrive · List my drives",
+          "default": false,
+          "description": "Files.Read"
+        },
+        "get-drive-root-item": {
+          "type": "boolean",
+          "label": "OneDrive · Find the root folder",
+          "default": false,
+          "description": "Files.Read"
+        },
+        "search-onedrive-files": {
+          "type": "boolean",
+          "label": "OneDrive · Search a drive",
+          "default": false,
+          "description": "Files.Read · Use simple keywords. Open the returned web link to read a file."
+        },
+        "list-folder-files": {
+          "type": "boolean",
+          "label": "OneDrive · Browse files and subfolders",
+          "default": false,
+          "description": "Files.Read"
+        },
+        "get-drive-item": {
+          "type": "boolean",
+          "label": "OneDrive · Read file details and web link",
+          "default": false,
+          "description": "Files.Read"
+        },
+        "create-onedrive-folder": {
+          "type": "boolean",
+          "label": "OneDrive · Create a folder",
+          "default": false,
+          "description": "Files.ReadWrite · Write · Requires approval."
+        },
+        "search-sharepoint-sites": {
+          "type": "boolean",
+          "label": "SharePoint · Find sites by keyword",
+          "default": false,
+          "description": "Sites.Read.All · This scope covers every site you can access."
+        },
+        "get-sharepoint-site": {
+          "type": "boolean",
+          "label": "SharePoint · Read site details",
+          "default": false,
+          "description": "Sites.Read.All"
+        },
+        "list-sharepoint-site-drives": {
+          "type": "boolean",
+          "label": "SharePoint · List document libraries",
+          "default": false,
+          "description": "Sites.Read.All"
+        },
+        "list-sharepoint-site-lists": {
+          "type": "boolean",
+          "label": "SharePoint · Browse lists on a site",
+          "default": false,
+          "description": "Sites.Read.All"
+        },
+        "list-sharepoint-site-list-items": {
+          "type": "boolean",
+          "label": "SharePoint · List items and their fields",
+          "default": false,
+          "description": "Sites.Read.All"
+        },
+        "get-sharepoint-site-list-item": {
+          "type": "boolean",
+          "label": "SharePoint · Read a list item",
+          "default": false,
+          "description": "Sites.Read.All"
+        },
+        "create-sharepoint-list-item": {
+          "type": "boolean",
+          "label": "SharePoint · Add a list item",
+          "default": false,
+          "description": "Sites.ReadWrite.All · Write · Requires approval. · Broad write permission across sites where you can edit."
+        },
+        "update-sharepoint-list-item": {
+          "type": "boolean",
+          "label": "SharePoint · Change fields on a list item",
+          "default": false,
+          "description": "Sites.ReadWrite.All · Write · Requires approval. · Broad write permission. Read the current ETag before updating."
+        }
+      }
+    }
+  }
+}

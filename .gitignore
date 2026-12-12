@@ -1,0 +1,15 @@
+node_modules/
+*.dpapi*
+config.yaml
+plugin-data/
+update.lock
+.env*
+*.log
+*.tgz
+.cache/
+__pycache__/
+.venv/
+*.sealed*
+key.path
+vault.id
+*.key

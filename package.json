@@ -1,0 +1,27 @@
+{
+  "name": "hermes-microsoft365",
+  "version": "1.0.0-rc.1",
+  "private": true,
+  "license": "MIT",
+  "description": "A delegated Microsoft 365 integration for Hermes Agent",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "setup": "node bin/setup.mjs",
+    "demo": "node bin/demo.mjs",
+    "login": "node bin/account.mjs login",
+    "logout": "node bin/account.mjs logout",
+    "doctor": "node bin/doctor.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "start": "node bin/server.mjs"
+  },
+  "dependencies": {
+    "@azure/msal-node": "7.2.4",
+    "@modelcontextprotocol/client": "2.5.0",
+    "@modelcontextprotocol/server": "2.5.0",
+    "@softeria/ms-365-mcp-server": "0.204.1",
+    "js-yaml": "4.3.3"
+  }
+}

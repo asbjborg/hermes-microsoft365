@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "m365": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/bin/server.mjs"
+      ],
+      "env": {
+        "DBUS_SESSION_BUS_ADDRESS": "${DBUS_SESSION_BUS_ADDRESS}",
+        "DISPLAY": "${DISPLAY}",
+        "WAYLAND_DISPLAY": "${WAYLAND_DISPLAY}",
+        "XAUTHORITY": "${XAUTHORITY}",
+        "SSH_CONNECTION": "${SSH_CONNECTION}",
+        "SSH_TTY": "${SSH_TTY}",
+        "M365_KEY_FILE": "${M365_KEY_FILE}"
+      }
+    }
+  }
+}
