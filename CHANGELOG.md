@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.2 · Approval refresh fix
+
+- Keep an open review valid when the connection reloads after token renewal. Reject changed settings, accounts and payloads.
+
 ## 0.9.1 · Native reviews
 
 - Review writes and account changes on Hermes MCP forms. Unsupported clients cannot approve a write.

@@ -3,7 +3,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { approvalGate } from '../lib/approval.mjs';
-import { bridge } from '../lib/bridge.mjs';
+import { liveBridgeFactory } from '../lib/bridge.mjs';
 import { setupPreview, setupTool } from '../lib/setup.mjs';
 import { accountTool, accountCards, signInWindow } from '../lib/account.mjs';
 import { aliases, cacheName, cacheRevision, storage } from '../lib/auth.mjs';
@@ -14,6 +14,7 @@ async function main() {
   const server = new Server({ name: 'hermes-microsoft365', version }, { inputRequired: { roundTimeoutMs: 360000 }, capabilities: { tools: { listChanged: true } } });
   const lifetime = new AbortController();
   const example = approvalGate();
+  const bridge = liveBridgeFactory(dir);
   const manageAccount = accountCards(dir, signInWindow);
   let current;
   let pending = Promise.resolve();
@@ -40,7 +41,7 @@ async function main() {
       current.files = files;
       return;
     }
-    const connection = setup.invalidIds.length ? null : await bridge(dir);
+    const connection = setup.invalidIds.length ? null : await bridge();
     if (files !== stamp() || lifetime.signal.aborted) {
       if (connection) await connection.close();
       throw new SetupError('Settings are changing. Try again shortly.');

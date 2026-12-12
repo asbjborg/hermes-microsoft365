@@ -7,10 +7,68 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { cacheName, cacheRevision, storage } from '../lib/auth.mjs';
 import { approvalGate } from '../lib/approval.mjs';
-import { createBridge } from '../lib/bridge.mjs';
+import { bridgeFactory, createBridge } from '../lib/bridge.mjs';
 import { starter } from '../lib/config.mjs';
 import { startUpstream } from '../lib/upstream.mjs';
 import { saveSettings } from './profile.mjs';
+
+test('a card issued after silent renewal survives a bridge rebuild exactly once', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'm365-renew-card-'));
+  t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
+  const config = { ...starter(), mode: 'live', tools: ['create-draft-email'] };
+  saveSettings(dir, config);
+  mkdirSync(storage(dir), { recursive: true });
+  const file = join(storage(dir), cacheName('primary'));
+  writeFileSync(file, 'before');
+  let renew = true;
+  let writes = 0;
+  const rebuild = bridgeFactory(dir, async () => {
+    if (renew) {
+      writeFileSync(file, 'renewed');
+      renew = false;
+    }
+    return { account: 'test@example.invalid', token: 'test', expires: Date.now() + 3600000,
+      revision: cacheRevision(dir, 'primary') };
+  }, async () => ({
+    async close() {},
+    async call(name, args) {
+      assert.equal(name, 'create-draft-email');
+      assert.equal(args.confirm, true);
+      writes++;
+      return { content: [] };
+    }
+  }));
+  let connection = await rebuild();
+  t.after(() => connection.close());
+  const refresh = async () => {
+    await connection.close();
+    connection = await rebuild();
+  };
+  const request = { name: 'create-draft-email', arguments: { accountAlias: 'primary', body: { subject: 'Demo' } } };
+  const signal = new AbortController().signal;
+  async function card() {
+    const result = await connection.call(request, signal, { requestState: () => undefined });
+    assert.equal(result.resultType, 'input_required');
+    return () => connection.call(request, signal, { requestState: () => result.requestState,
+      inputResponses: { review: { action: 'accept', content: { decision: 'approve' } } } });
+  }
+  const before = cacheRevision(dir, 'primary');
+  const approve = await card();
+  assert.notEqual(cacheRevision(dir, 'primary'), before);
+  await refresh();
+  assert.equal(writes, 0);
+  await approve();
+  await assert.rejects(approve(), /no longer matches/);
+  const replaced = await card();
+  writeFileSync(file, 'different-session');
+  await refresh();
+  await assert.rejects(replaced(), /no longer matches/);
+  const changed = await card();
+  saveSettings(dir, { ...config, tools: [...config.tools, 'list-mail-messages'] });
+  await refresh();
+  await assert.rejects(changed(), /no longer matches/);
+  assert.equal(writes, 1);
+});
 
 test('route separate accounts, retry reads only and review the exact draft account', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'm365-alias-'));

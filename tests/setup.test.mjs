@@ -7,7 +7,7 @@ import { checkGrant, identity } from '../lib/auth.mjs';
 import { catalog, readSettings, scopes, starter, updateProfile, validate } from '../lib/config.mjs';
 import manifest from '../plugin.json' with { type: 'json' };
 import { saveSettings } from './profile.mjs';
-import { bridge } from '../lib/bridge.mjs';
+import { liveBridgeFactory } from '../lib/bridge.mjs';
 import { getDefaultClientId } from '@softeria/ms-365-mcp-server/dist/cloud-config.js';
 
 function directory(t) {
@@ -89,7 +89,7 @@ test('invalid Hermes settings fail closed without quoting profile content', t =>
 test('turning every tool off exposes no operations', async t => {
   const dir = directory(t);
   saveSettings(dir, { ...starter(), tools: [] });
-  const session = await bridge(dir);
+  const session = await liveBridgeFactory(dir)();
   assert.deepEqual(session.tools, []);
   await assert.rejects(session.call(), /disabled/);
   await session.close();
