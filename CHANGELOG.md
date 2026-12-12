@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.4 · Calendar approvals
+
+- Show “Create appointment once” when a new event has an explicit empty attendee list. Keep the notification warning for updates.
+
 ## 0.9.3 · Draft approval fix
 
 - Normalize Outlook body formats before approval. Report local input failures separately from Microsoft Graph errors.

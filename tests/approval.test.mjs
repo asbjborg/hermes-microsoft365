@@ -84,6 +84,22 @@ test('every write gets a distinct card with a safe first choice', () => {
   }
 });
 
+test('only new calendar events with an explicit empty attendee list use the appointment label', () => {
+  const gate = approvalGate();
+  const signal = new AbortController().signal;
+  const label = (name, body) => {
+    const card = gate(operations.get(name), { body }, 'lab', signal, { mcpReq: fresh, revision: 'r' });
+    const field = card.inputRequests.review.params.requestedSchema.properties.decision;
+    return field.oneOf.find(option => option.const === 'approve').title;
+  };
+  const guest = { emailAddress: { address: 'guest@example.invalid' } };
+  assert.equal(label('create-calendar-event', { attendees: [] }), 'Create appointment once');
+  for (const body of [{}, { attendees: null }, { attendees: [guest] }, { attendees: [], Attendees: [guest] }]) {
+    assert.equal(label('create-calendar-event', body), 'Send or notify once');
+  }
+  assert.equal(label('update-calendar-event', { attendees: [] }), 'Send or notify once');
+});
+
 test('native custom registration advances only on a matching explicit answer', async t => {
   const dir = mkdtempSync(join(tmpdir(), 'm365-local-account-'));
   t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
