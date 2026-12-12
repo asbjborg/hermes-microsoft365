@@ -28,7 +28,7 @@ Select **m365-setup** from the chat skill list. Use one of these requests.
 | --- | --- |
 | Sign in with Microsoft | Windows shows the profile, application and permissions before opening Microsoft. |
 | Use device sign-in | A private dialog shows the code. Enter it on Microsoft's page. |
-| Show my saved account | Windows shows the identity locally. Chat receives no account name. |
+| Show my saved account | Windows shows the identity for 20 seconds. Chat returns immediately without the account name. |
 | Switch account | Sign in again. Confirm the new identity before replacing the previous session. |
 | Disconnect | Approve local session removal. Microsoft consent remains. |
 
@@ -105,6 +105,8 @@ Switching modes keeps the local session. Run `npm.cmd run logout` to remove it. 
 ## Verification
 
 Run `npm.cmd test` for the installed server and mock Graph tests. Windows also exercises the real Microsoft library with simulated identity responses.
+Run `node tests/windows-dialog.mjs` on an interactive Windows desktop to check dialog visibility and cancellation.
+Leave both test windows untouched. They use fictional data and close automatically.
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 
 Use `node tests/hermes.mjs` with [Hermes Desktop Canary](hermes.md#repeat-the-canary-test) to exercise the agent with a loopback model.

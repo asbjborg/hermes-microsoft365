@@ -79,10 +79,11 @@ Require live mode, valid settings and at least one operation. Use only these act
 | --- | --- |
 | Sign in, renew or switch | `connect` opens browser sign-in for custom apps and device sign-in for built-in |
 | Use a device code or an existing custom registration without a desktop redirect | `device` |
-| Show the saved identity privately in Windows | `show` |
+| Show the saved identity privately in Windows for 20 seconds | `show` |
 | Remove this profile's local session | `disconnect` |
 
-Explain the Windows review before calling. The user checks the app, permissions, publisher and account.
+For `show`, tell the user to look for the local account window. No approval is needed to dismiss it.
+For account changes, explain the Windows review before calling. The user checks the app, permissions, publisher and account.
 The user enters codes only at Microsoft. Never open a browser yourself or request a screenshot.
 The last Windows confirmation replaces any previous session for this profile. Disconnect leaves tenant consent intact.
 After cancellation, stop. Never retry automatically. Sign in again after changing client, tenant or scopes.
