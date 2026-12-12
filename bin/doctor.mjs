@@ -18,6 +18,6 @@ try {
   await check.close();
 } catch (error) {
   console.error(error instanceof SetupError ? error.message :
-    'Offline check failed. Verify profile access and run npm.cmd ci --ignore-scripts --omit=optional.');
+    'Offline check failed. Verify profile access and run npm ci --ignore-scripts --omit=optional.');
   process.exitCode = 1;
 }

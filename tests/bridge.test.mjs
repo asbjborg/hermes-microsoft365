@@ -1,3 +1,4 @@
+import { cacheName } from '../lib/auth.mjs';
 import { saveSettings } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -118,13 +119,13 @@ test('session replacement refreshes tools even without changing the saved select
   client.setNotificationHandler('notifications/tools/list_changed', () => changed.resolve());
   const folder = join(dir, 'plugin-data', 'microsoft365');
   mkdirSync(folder, { recursive: true });
-  writeFileSync(join(folder, 'msal.dpapi'), 'synthetic-cache-marker');
+  writeFileSync(join(folder, cacheName('primary')), 'synthetic-cache-marker');
   const limit = setTimeout(() => changed.reject(new Error('Missing account refresh')), 12000);
   try { await changed.promise; } finally { clearTimeout(limit); }
   const result = await client.callTool({ name: 'setup-preview', arguments: {} });
   assert.equal(JSON.parse(result.content[0].text).localSessionPresent, true);
   assert.doesNotMatch(JSON.stringify(result), /synthetic-cache-marker/);
-  writeFileSync(join(folder, 'account-lab.dpapi'), 'second-synthetic-cache');
+  writeFileSync(join(folder, cacheName('lab')), 'second-synthetic-cache');
   const list = async () => (await client.listTools()).tools.find(t => t.name === 'list-mail-messages').inputSchema;
   const schema = await list();
   assert.ok(schema.required.includes('accountAlias'));
@@ -133,7 +134,7 @@ test('session replacement refreshes tools even without changing the saved select
   assert.deepEqual(JSON.parse(setup.content[0].text).accountAliases, ['lab', 'primary']);
   const read = () => client.callTool({ name: 'list-mail-messages', arguments: {} });
   assert.match((await read()).content[0].text, /accountAlias/);
-  rmSync(join(folder, 'msal.dpapi'));
+  rmSync(join(folder, cacheName('primary')));
   assert.deepEqual((await list()).properties.accountAlias.enum, ['lab']);
   assert.match((await read()).content[0].text, /accountAlias/);
 });

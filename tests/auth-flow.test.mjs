@@ -1,4 +1,4 @@
-import { saveSettings } from './profile.mjs';
+import { saveSettings, vaultTest, isolateVault } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { Socket } from 'node:net';
@@ -6,12 +6,19 @@ import { createHash } from 'node:crypto';
 import { request } from 'node:http';
 import { accountSteps } from '../lib/account.mjs';
 import { acquire, signInFailure } from '../lib/interactive.mjs';
-import { openMicrosoft } from '../lib/windows.mjs';
+import { openMicrosoft } from '../lib/browser.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { aliases, builtinId, cacheRevision, delegated, login, logout, savedAccount } from '../lib/auth.mjs';
-import { starter, readSettings } from '../lib/config.mjs';
+import { aliases, builtinId, cacheRevision, delegated, logout, savedAccount } from '../lib/auth.mjs';
+import { starter } from '../lib/config.mjs';
+
+async function login(dir, show) {
+  return manageAccount(dir, { action: 'device', accountAlias: 'primary' }, new AbortController().signal, {
+    review: () => true,
+    signIn: (settings, method) => acquire(settings, method, show)
+  });
+}
 
 async function manageAccount(dir, args, signal, ui) {
   const flow = accountSteps(dir, args, signal, ui.signIn);
@@ -123,7 +130,8 @@ test('custom browser uses a real MSAL loopback callback, state and PKCE with moc
   assert.throws(() => openMicrosoft('https://example.invalid/'), /Unexpected/);
 });
 
-test('Account actions require review, preserve existing sessions and never return credentials', { skip: process.platform !== 'win32' }, async t => {
+test('Account actions require review, preserve existing sessions and never return credentials', vaultTest, async t => {
+  isolateVault(t);
   const dir = mkdtempSync(join(tmpdir(), 'hermes-local-ui-'));
   t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
   const config = { ...starter(), mode: 'live' };
@@ -147,7 +155,8 @@ test('Account actions require review, preserve existing sessions and never retur
   assert.equal(cacheRevision(dir, 'primary'), null);
 });
 
-test('a concurrent logout prevents a pending token refresh from restoring access', { skip: process.platform !== 'win32' }, async t => {
+test('a concurrent logout prevents a pending token refresh from restoring access', vaultTest, async t => {
+  isolateVault(t);
   const prefix = join(tmpdir(), 'hermes-m365-race-');
   const dir = mkdtempSync(prefix);
   t.after(() => {
@@ -157,13 +166,14 @@ test('a concurrent logout prevents a pending token refresh from restoring access
   fakeIdentity(t, 'custom', () => logout(dir, 'primary'));
   const config = { ...starter(), mode: 'live', client: 'custom', tenantId: tenant, clientId: client };
   saveSettings(dir, config);
-  await login(dir, readSettings(dir), () => {});
+  await login(dir, () => {});
   await assert.rejects(delegated(dir, config, 'primary'), /changed/);
   assert.equal(cacheRevision(dir, 'primary'), null);
 });
 
 for (const registration of ['builtin', 'custom']) {
-  test(`offline MSAL device flow and protected cache for ${registration}`, { skip: process.platform !== 'win32' }, async t => {
+  test(`offline MSAL device flow and protected cache for ${registration}`, vaultTest, async t => {
+    isolateVault(t);
     const calls = fakeIdentity(t, registration);
     const prefix = join(tmpdir(), 'hermes-m365-auth-');
     const dir = mkdtempSync(prefix);
@@ -175,8 +185,8 @@ for (const registration of ['builtin', 'custom']) {
     if (registration === 'custom') Object.assign(config, { tenantId: tenant, clientId: client });
     saveSettings(dir, config);
     let prompts = 0;
-    await login(dir, readSettings(dir), response => {
-      assert.equal(response.message, 'Offline sign-in');
+    await login(dir, response => {
+      assert.equal(response.code, 'OFFLINE');
       prompts++;
     });
     assert.equal(prompts, 1);
@@ -205,7 +215,8 @@ for (const registration of ['builtin', 'custom']) {
   });
 }
 
-test('add a separate custom client, renew, reject ambiguity and disconnect one alias', { skip: process.platform !== 'win32' }, async t => {
+test('add a separate custom client, renew, reject ambiguity and disconnect one alias', vaultTest, async t => {
+  isolateVault(t);
   const dir = mkdtempSync(join(tmpdir(), 'm365-multiple-'));
   t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
   const config = { ...starter(), mode: 'live' };

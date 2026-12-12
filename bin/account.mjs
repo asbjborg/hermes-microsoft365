@@ -1,27 +1,35 @@
-import { login, logout } from '../lib/auth.mjs';
-import { profile, readSettings, scopes, SetupError } from '../lib/config.mjs';
+import { createInterface } from 'node:readline/promises';
+import { signInWorker } from '../lib/account.mjs';
+import { profile, SetupError } from '../lib/config.mjs';
+import { runAccount, terminalAction, terminalDevice } from '../lib/terminal.mjs';
+
+async function main() {
+  const args = terminalAction(process.argv.slice(2));
+  const { stdin, stdout } = process;
+  if (!stdin.isTTY || !stdout.isTTY) throw new SetupError('Run account commands in a private interactive terminal.');
+  const dir = profile();
+  const controller = new AbortController();
+  const { signal } = controller;
+  const stop = () => controller.abort();
+  const rl = createInterface({ input: stdin, output: stdout, historySize: 0 });
+  rl.once('close', stop);
+  rl.on('SIGINT', stop);
+  process.on('SIGINT', stop);
+  try {
+    await runAccount(dir, args, signal, prompt => rl.question(prompt, { signal }),
+      text => stdout.write(text + '\n'),
+      (config, method, lifetime) => terminalDevice(config, method, lifetime, stdout, signInWorker));
+  } finally {
+    process.off('SIGINT', stop);
+    rl.close();
+  }
+}
 
 try {
-  const dir = profile();
-  if (process.argv[2] === 'logout') {
-    logout(dir, 'primary');
-    console.log('Removed the primary session. Tenant consent remains unchanged.');
-  } else if (process.argv[2] === 'login') {
-    if (!process.stdout.isTTY || !process.stdin.isTTY) throw new SetupError('Run login in an interactive Windows terminal.');
-    const settings = readSettings(dir);
-    console.log('Delegated Graph permissions · ' + scopes(settings.config).join(', '));
-    if (settings.config.client === 'custom') {
-      console.log('Custom app · Entra may also return User.Read (profile and basic organization details). The plugin accepts it without requesting it.');
-    }
-    console.log('Use only the code shown in this terminal. Do not share it.');
-    await login(dir, settings, response => console.log(response.message));
-    console.log('Signed in as primary. Try a small read in a new chat.');
-  } else {
-    throw new SetupError('Use npm run login or npm run logout.');
-  }
+  await main();
 } catch (error) {
-  const code = /^[a-z0-9_]{1,60}$/i.test(error.errorCode) && error.errorCode ? ' (' + error.errorCode + ')' : '';
   console.error(error instanceof SetupError ? error.message :
-    'Sign-in or local session operation failed' + code + '. Check device code policy, consent and app registration.');
+    error.name === 'AbortError' ? 'Cancelled. No account change was saved.' :
+      'Account operation failed. Check device sign-in policy, consent and app registration.');
   process.exitCode = 1;
 }

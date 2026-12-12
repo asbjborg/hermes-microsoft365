@@ -9,7 +9,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "setup": "hermes-canary.exe plugins config microsoft365",
+    "setup": "node bin/setup.mjs",
     "demo": "node bin/demo.mjs",
     "login": "node bin/account.mjs login",
     "logout": "node bin/account.mjs logout",

@@ -9,7 +9,7 @@ import { script } from '../lib/demo.mjs';
 import { approvalGate } from '../lib/approval.mjs';
 import { accountCards } from '../lib/account.mjs';
 import { devicePage } from '../lib/device.mjs';
-import { saveSettings } from './profile.mjs';
+import { saveSettings, vaultTest, isolateVault } from './profile.mjs';
 import { operations, starter } from '../lib/config.mjs';
 import { execute } from '../lib/bridge.mjs';
 
@@ -100,7 +100,8 @@ test('only new calendar events with an explicit empty attendee list use the appo
   assert.equal(label('update-calendar-event', { attendees: [] }), 'Send or notify once');
 });
 
-test('native custom registration advances only on a matching explicit answer', async t => {
+test('native custom registration advances only on a matching explicit answer', vaultTest, async t => {
+  isolateVault(t);
   const dir = mkdtempSync(join(tmpdir(), 'm365-local-account-'));
   t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
   saveSettings(dir, { ...starter(), mode: 'live' });

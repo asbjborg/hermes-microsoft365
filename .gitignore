@@ -9,3 +9,7 @@ update.lock
 .cache/
 __pycache__/
 .venv/
+*.sealed*
+key.path
+vault.id
+*.key
