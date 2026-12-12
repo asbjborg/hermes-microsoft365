@@ -4,19 +4,28 @@ Use the local agent on the same Windows account as sign-in. A remote agent needs
 The [Windows guide](https://hermesagent.com/docs/user-guide/windows-native) covers the signed Desktop package for Windows 11 22H2 or later.
 [Canary](https://hermesagent.com/docs/getting-started/updating) uses the `hermes-canary.exe` CLI alias.
 
+## Install from Hermes Market
+
+Follow the [Git installation steps](../README.md#install-from-hermes-market). Make sure the gateway can run Node.js 24 or newer.
+Market installs its own copy for the selected agent. Leave **Force reinstall** off.
+
+If you already linked a checkout, use a separate agent to test the Git installation.
+To switch installation methods in the same profile, finish pending calls and [remove only the matching junction](#disable-or-remove) first.
+Check the profile before enabling the new copy. Existing settings can include live access.
+
 ## Install from a checkout
 
 Double-click **Install Microsoft 365.cmd** with Node.js 24 and Canary installed. Verify the proposed agent profile before accepting.
-The installer honors Windows execution policy. It leaves existing dependency folders intact.
-On the same linked checkout, it offers to reload the plugin. This replaces the running server after a code update.
+The installer honors Windows execution policy. The plugin includes its JavaScript dependencies.
+To upgrade, finish pending operations and update the code in the original folder, including `runtime/`.
+Run the same installer to reload the linked checkout. This replaces the running server after a code update.
 The manual commands below also support preview and removal.
 
 1. Select the intended local agent in Hermes. Check the CLI profile with `hermes-canary.exe config path`.
-2. Open PowerShell in this checkout. Install dependencies with Node.js 24 or newer.
+2. Open PowerShell in this checkout. Confirm that `node --version` reports version 24 or newer.
 3. Check the proposed profile and source paths. Then enable the plugin.
 
 ```powershell
-npm.cmd ci --ignore-scripts --omit=optional
 .\scripts\install-hermes.ps1 -Preview
 .\scripts\install-hermes.ps1
 ```
@@ -30,7 +39,7 @@ This checkout stays executable. Review changes before switching branches or upda
 
 ## Verify the plugin
 
-Restart Hermes Desktop and open a new chat in the same local profile. Keep demo mode selected.
+Open a new chat in the same local profile. Confirm **Connection** is set to `demo` before using the example.
 
 > Load microsoft365:m365-briefing. Use the m365 tools to brief me on today's inbox, schedule and Planner tasks. Report missing sources.
 
@@ -58,12 +67,14 @@ If the gateway did not answer, plan a gateway restart when other agents are idle
 
 ### Other checks
 
+Open PowerShell in the plugin folder. Check that the CLI targets the same agent before interpreting the results.
+
 ```powershell
 hermes-canary.exe config path
 hermes-canary.exe plugins list --enabled --user
 hermes-canary.exe plugins doctor microsoft365 --ci
-npm.cmd run doctor
-npm.cmd run demo
+node bin/doctor.mjs
+node bin/demo.mjs
 ```
 
 - Check the profile path and confirm `microsoft365` appears in the enabled list.
@@ -78,7 +89,8 @@ npm.cmd run demo
 
 ## Repeat the Canary test
 
-Run `node tests/hermes.mjs` after installing the dependencies. Allow about two minutes.
+In a separate checkout, install test dependencies with `npm.cmd ci --ignore-scripts --omit=optional`.
+Run `node tests/hermes.mjs`. Allow about two minutes.
 The test uses temporary homes for Hermes and Microsoft 365. It uses separate gateway locks, a loopback model and synthetic mail.
 It checks installation, plugin discovery, native settings, all ten skills, the local permission preview, all 59 demo operations and removal.
 Tool Search stays off in this test so it can inspect the exact list that reaches the model.
@@ -90,7 +102,7 @@ This tests the Canary CLI and gateway. The Desktop window and interactive sign-i
 
 Disconnect any unwanted aliases through **m365-setup** before removal.
 Run `hermes-canary.exe plugins disable microsoft365` to pause the integration.
-To remove the checkout junction, run these commands from its original directory.
+Use Hermes Market to manage a Market installation. For a linked checkout, remove its junction from the original directory.
 
 ```powershell
 .\scripts\install-hermes.ps1 -Remove -Preview
@@ -98,5 +110,5 @@ To remove the checkout junction, run these commands from its original directory.
 ```
 
 Restart Desktop. The script disables the plugin and removes only the matching junction.
-It leaves your checkout and account settings in place. Use `npm run logout` to clear only the primary session.
+It leaves your checkout and account settings in place. Use `node bin/account.mjs logout` to clear only the primary session.
 If installation stopped after creating the junction, retry the installer or use the same removal command.

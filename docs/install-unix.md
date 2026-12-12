@@ -7,18 +7,18 @@ Hermes runs code directly from this folder.
 ## Requirements
 
 - Install [Hermes Agent](https://hermesagent.com/docs/getting-started/installation) with [portable plugin support](https://hermesagent.com/docs/developer-guide/plugins#portable-agent-plugins-v1-packages).
-- Make Node.js 24 or newer available to both your shell and the Hermes gateway. Install npm for setup.
+- Make Node.js 24 or newer available to both your shell and the Hermes gateway. The plugin includes its JavaScript dependencies.
 - For macOS, unlock your login Keychain. For desktop Linux, install `xdg-open` and `secret-tool` and unlock Secret Service.
 - For headless Linux, configure the [private key file](sign-in.md) before live access. The demo needs no credentials.
 
 ## Install and try the demo
 
-Open a terminal in the extracted plugin folder. Check the version and the profile first.
+For a [Market installation](../README.md#install-from-hermes-market), skip the link installer. Use one installation method per profile.
+For a checkout, open a terminal in the extracted plugin folder. Check the version and the profile first.
 
 ```sh
 node --version
 hermes config path
-npm ci --ignore-scripts --omit=optional
 node scripts/install-hermes.mjs --preview
 ```
 
@@ -32,7 +32,7 @@ Check the profile, checkout and link paths. Continue if they match your agent.
 ```sh
 node scripts/install-hermes.mjs
 hermes plugins list --enabled --user --json
-npm run demo
+node bin/demo.mjs
 ```
 
 Expect `microsoft365` in the enabled list and a fictional Harbor briefing in the terminal.
@@ -51,18 +51,18 @@ Choose your tools and follow the [sign-in guide](sign-in.md). Start with read ac
 
 - **Desktop** — Start a new chat and select `m365-setup`.
 - **Headless** — First register the [private key path](sign-in.md#headless-linux) in the same profile as the gateway.
-  Use `npm run login` from the plugin folder in a private terminal on the host.
+  Use `node bin/account.mjs login` from the plugin folder in a private terminal on the host.
   Complete device sign-in on a trusted device. Keep codes out of chat and log files.
 
 Only an interactive client with MCP form support can approve a write.
 
 ## Update, pause or remove
 
-Finish active operations first. Update the trusted files in the original folder, then refresh dependencies and reload.
+Manage a Market installation through Market. For a linked checkout, finish active operations first.
+Update the trusted files in the original folder, including `runtime/`, then reload.
 This reload disables and re-enables Microsoft 365 in the selected profile.
 
 ```sh
-npm ci --ignore-scripts --omit=optional
 node scripts/install-hermes.mjs --preview
 node scripts/install-hermes.mjs
 ```
@@ -81,10 +81,11 @@ Use this installer to manage the link. Hermes refuses to change checkout files o
 
 ## Repeat the isolated integration checks
 
-With `hermes` on your path, run these checks from the checkout.
+With `hermes` on your path, run these checks from a separate development checkout.
 Each uses a temporary Hermes home, a loopback model and synthetic data.
 
 ```sh
+npm ci --ignore-scripts --omit=optional
 node tests/hermes.mjs
 node tests/hermes.mjs --approval
 node tests/hermes.mjs --setup-only

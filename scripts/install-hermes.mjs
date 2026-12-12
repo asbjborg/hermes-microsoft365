@@ -1,12 +1,12 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdirSync, readFileSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
+import { lstatSync, mkdirSync, readlinkSync, realpathSync, symlinkSync, unlinkSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 
 const root = realpathSync(join(import.meta.dirname, '..'));
 const name = 'microsoft365';
 
-function install() {
+async function install() {
   const { values } = parseArgs({ options: {
     preview: { type: 'boolean' }, remove: { type: 'boolean' }, canary: { type: 'boolean' }, help: { type: 'boolean' }
   } });
@@ -74,13 +74,8 @@ function install() {
     return;
   }
 
-  const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-  for (const [dependency, version] of Object.entries(pkg.dependencies)) {
-    const file = join(root, 'node_modules', dependency, 'package.json');
-    if (!lstatSync(file, { throwIfNoEntry: false }) || JSON.parse(readFileSync(file, 'utf8')).version !== version) {
-      throw Error('Install locked dependencies first. Run npm ci --ignore-scripts --omit=optional in the checkout.');
-    }
-  }
+  const { installedVersion } = await import('../lib/upstream.mjs');
+  installedVersion();
   if (rows('mcp', 'list').some(row => row.name === 'm365')) {
     throw Error('An existing mcp_servers.m365 entry takes precedence. Resolve the name conflict first.');
   }
@@ -107,7 +102,7 @@ function install() {
 }
 
 try {
-  install();
+  await install();
 } catch (error) {
   console.error(error instanceof SyntaxError ? 'Invalid package metadata. Check the checkout and dependencies.' : error.message);
   process.exitCode = 1;

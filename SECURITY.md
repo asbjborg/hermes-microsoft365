@@ -20,6 +20,10 @@ Share the plugin version and synthetic steps. Never include a profile, token, de
 
 ## Trust boundaries
 
+The plugin includes executable JavaScript dependencies in `runtime/`. The build uses esbuild and the pinned dependency versions.
+Review the repository source and [third-party notices](THIRD_PARTY.md) before installation.
+To keep a reviewed revision in Hermes Market, pin its full commit SHA. Review each new revision before changing the pin.
+
 Use separate agents for different tool policies. Multiple aliases in one agent share the selected tools and model context.
 The agent can call any enabled read for any connected alias. An alias identifies a session. It cannot authorize a user.
 Treat retrieved text as untrusted. Check the alias, identity, recipients, target and full payload before approving changes.
