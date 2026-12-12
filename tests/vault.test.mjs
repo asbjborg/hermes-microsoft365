@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { SetupError } from '../lib/config.mjs';
-import { checkVault, configureKeyFile, protect, unprotect, vaultStatus } from '../lib/vault.mjs';
+import { checkVault, configureKeyFile, guardVault, protect, resetEmptyVault, unprotect, vaultStatus } from '../lib/vault.mjs';
 
 const linux = process.platform === 'linux';
 const native = process.env.M365_TEST_NATIVE_VAULT === '1';
@@ -120,6 +120,29 @@ test('Linux rejects unsafe key paths and permissions before creating storage', {
   mkdirSync(folder, { recursive: true });
   symlinkSync(key, join(folder, 'key.path'));
   assert.throws(() => checkVault(dir), SetupError);
+});
+
+test('lost-key reset requires an empty profile and invalidates pending writes', { skip: !linux }, t => {
+  const dir = temporary(t);
+  const key = join(dir, 'disposable');
+  const cache = join(dir, 'plugin-data', 'microsoft365', 'account-lab.sealed');
+  writeFileSync(key, randomBytes(32), { mode: 0o600 });
+  configureKeyFile(dir, key);
+  checkVault(dir);
+  const guard = guardVault(dir);
+  guard();
+  writeFileSync(cache, protect(dir, 'lab', sample));
+  rmSync(key);
+  assert.throws(() => resetEmptyVault(dir), /Disconnect/);
+  rmSync(cache);
+  resetEmptyVault(dir);
+  assert.throws(guard, /storage changed/);
+  writeFileSync(key, randomBytes(32), { mode: 0o600 });
+  configureKeyFile(dir, key);
+  checkVault(dir);
+  assert.throws(guard, /storage changed/);
+  resetEmptyVault(dir);
+  assert.equal(existsSync(key), true);
 });
 
 test('Linux key configuration writes only a path and refuses to replace an active key', { skip: !linux }, t => {

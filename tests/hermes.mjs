@@ -110,6 +110,16 @@ const model = createServer(async (req, res) => {
 
 try {
   mkdirSync(env.HERMES_HOME);
+  // Source installs provision a separate runtime per data root. Only CI opts
+  // into downloads, before any plugin is linked or the loopback model starts.
+  if (!windows && process.argv.includes('--prepare-runtime')) {
+    const bootstrap = { ...env };
+    delete bootstrap.HTTP_PROXY;
+    delete bootstrap.HTTPS_PROXY;
+    await promisify(execFile)(cli, ['pm', 'install', '--extra', 'mcp'], {
+      cwd: profile, env: bootstrap, timeout: 240000, maxBuffer: 8 * 1024 * 1024
+    });
+  }
   model.listen(0, '127.0.0.1');
   await once(model, 'listening');
   const url = 'http://127.0.0.1:' + model.address().port + '/v1';

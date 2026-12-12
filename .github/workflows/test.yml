@@ -83,6 +83,6 @@ jobs:
             tar xz --strip-components=1 -C "$src"
           (cd "$src" && "$RUNNER_TEMP/tooling/bin/uv" sync --frozen --extra mcp --python 3.14)
           echo "$src/.venv/bin" >> "$GITHUB_PATH"
-      - run: node tests/hermes.mjs
-      - run: node tests/hermes.mjs --approval
-      - run: node tests/hermes.mjs --setup-only
+      - run: node tests/hermes.mjs --prepare-runtime
+      - run: node tests/hermes.mjs --prepare-runtime --approval
+      - run: node tests/hermes.mjs --prepare-runtime --setup-only

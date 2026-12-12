@@ -73,6 +73,33 @@ test('one card authorizes exactly one unchanged write, never a replay or changed
   assert.equal(writes, 1);
 });
 
+test('long reviews ignore JSON object key order but bind values and array order', () => {
+  const gate = approvalGate();
+  const signal = new AbortController().signal;
+  const run = (body, mcpReq, reviewId) => gate(operations.get('create-draft-email'), { body }, 'lab',
+    signal, { mcpReq, revision: 'session', reviewId });
+  const text = 'body '.repeat(400);
+  const recipients = ['a', 'b'].map(name => ({ emailAddress: { name, address: name + '@example.invalid' } }));
+  const original = { subject: 'Demo', body: { contentType: 'text', content: text }, toRecipients: recipients };
+  const reordered = {
+    toRecipients: recipients.map(({ emailAddress: { name, address } }) => ({ emailAddress: { address, name } })),
+    body: { content: text, contentType: 'text' }, subject: 'Demo'
+  };
+  const previewId = () => /reviewId ([a-f0-9-]+)/.exec(run(original, fresh).content[0].text)[1];
+  const id = previewId();
+  const card = run(reordered, fresh, id);
+  const answer = respond(card, choice('approve'));
+  assert.equal(run(original, answer, id), true);
+  assert.throws(() => run(reordered, answer, id), /no longer matches/);
+  for (const change of [{ toRecipients: recipients.toReversed() }, { body: { ...original.body, content: text + '!' } }]) {
+    const changed = { ...original, ...change };
+    assert.throws(() => run(changed, fresh, previewId()), /no longer matches/);
+    const next = previewId();
+    const pending = run(original, fresh, next);
+    assert.throws(() => run(changed, respond(pending, choice('approve')), next), /no longer matches/);
+  }
+});
+
 test('every write gets a distinct card with a safe first choice', () => {
   const gate = approvalGate();
   for (const operation of operations.values()) {

@@ -11,7 +11,8 @@ async function main() {
   const controller = new AbortController();
   const { signal } = controller;
   const stop = () => controller.abort();
-  const rl = createInterface({ input: stdin, output: stdout, historySize: 0 });
+  // Use native line input on Windows. Raw mode can wait for an extra Enter on close.
+  const rl = createInterface({ input: stdin, output: stdout, historySize: 0, terminal: process.platform !== 'win32' });
   rl.once('close', stop);
   rl.on('SIGINT', stop);
   process.on('SIGINT', stop);
