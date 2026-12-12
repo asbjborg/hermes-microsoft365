@@ -28,7 +28,7 @@
             "live"
           ],
           "default": "demo",
-          "description": "Demo uses sample data. For live access, save, run npm.cmd run login from the checkout and restart Hermes."
+          "description": "Demo uses sample data. For live access, save and run npm.cmd run login from the checkout. Disable and re-enable the plugin, then open a new chat."
         },
         "selection": {
           "type": "string",

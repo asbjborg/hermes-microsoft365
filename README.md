@@ -33,7 +33,7 @@ Restart Hermes Desktop. Open **Settings → Plugins → Microsoft 365** or use t
 
 - Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
 - Choose **Tool selection**. Only **Manual** uses the individual switches. Each switch shows its Graph permission.
-- Save your changes. Restart Hermes to reload the tool list. The previous session refuses Graph calls after a change.
+- Save your changes. [Refresh the plugin](docs/hermes.md#diagnose-missing-tools) to reload the tool list. The previous session refuses Graph calls after a change.
 - Run `npm.cmd run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
 
 | Tool selection | Active operations |
@@ -65,9 +65,9 @@ It returns switch details, mode, client type and combined permissions to the cha
 It cannot change settings, contact Microsoft or verify consent. Leave at least one operation enabled to use the preview.
 With the defaults, expect three reads and two permissions, `Calendars.Read` and `Mail.Read`.
 
-You can select **custom** before creating an Entra app. Save your selection, restart Hermes and open a new chat.
+You can select **custom** before creating an Entra app. Save your selection, refresh the plugin and open a new chat.
 With missing or invalid IDs, only the local preview is available. It identifies the fields to complete without returning their values.
-After saving both valid IDs, restart Hermes to load the selected operations. Live access also requires sign-in.
+After saving both valid IDs, refresh the plugin to load the selected operations. Live access also requires sign-in.
 
 ## Connect a real account
 
@@ -75,9 +75,9 @@ After saving both valid IDs, restart Hermes to load the selected operations. Liv
 2. Use `builtin` for Softeria's app. For `custom`, enter the two IDs for [your Entra public client](docs/sign-in.md).
 3. Save your changes. Check for `Mail.Read` and `Calendars.Read` with `npm.cmd run doctor`.
 4. Run `npm.cmd run login` in your interactive terminal. Follow Microsoft's device sign-in instructions. Keep the code private.
-5. Restart Hermes. Ask for the subjects of two recent messages and today's meeting times. Compare them with Outlook.
+5. [Refresh the plugin](docs/hermes.md#diagnose-missing-tools). Ask for two recent subjects and today's meeting times. Compare them with Outlook.
 
-Add one service at a time. Sign in again after changing the client or scope list. Restart Hermes after changing saved preferences.
+Add one service at a time. Sign in again after changing the client or scope list. Refresh the plugin after changing saved preferences.
 
 [Sign-in, live checks and recovery](docs/sign-in.md) · [Graph permissions and limits](docs/permissions.md)
 

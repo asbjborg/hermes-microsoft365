@@ -19,7 +19,7 @@ Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or f
 - If `invalidIds` lists fields, explain that setup is available and Graph access is blocked.
   Identify the missing or invalid IDs by name. The permission list is still valid for planning.
   For a bare invocation, ask whether the user already has an Entra app registration. Then guide custom setup below.
-  After saving both valid IDs, restart Hermes and open a new chat.
+  After saving both valid IDs, refresh the plugin as described below.
 - For a permission request, print `requestedDelegatedScopes` verbatim, one per line in a copyable block.
   Explain which switches need each scope. A broader permission can cover several reads.
   Keep the combined list intact. Do not add scopes from individual switches.
@@ -28,8 +28,17 @@ Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or f
 - If invoked without a question and the IDs are valid, offer **Try the demo**, **Connect an account**, or **Review permissions**.
 
 If the tool is missing, check the selected agent and enabled plugin in **Settings → Plugins → microsoft365**.
-**None** or **Manual** with every switch off hides all tools. Suggest **Manual** with one intended read, saving and restarting Hermes.
+**None** or **Manual** with every switch off hides all tools. Suggest **Manual** with one intended read, saving and refreshing the plugin.
 If settings are invalid, check the client choice and both custom IDs locally. Never guess the saved permissions.
+
+## Refresh the plugin
+
+If the plugin is enabled but the preview is missing, the background gateway may still have the old tools.
+Reopening Desktop can reconnect to that gateway. Avoid asking the user to repeat a Desktop restart.
+Guide the user to confirm the intended profile with `hermes-canary.exe config path` in PowerShell.
+After Microsoft 365 calls finish, run `hermes-canary.exe plugins disable microsoft365` and wait for the command to finish.
+Then run `hermes-canary.exe plugins enable microsoft365`. Have the user open a new chat and select **m365-setup**.
+If the gateway did not answer, explain that a gateway restart affects other agents. Ask before suggesting a shared restart.
 
 ## Choose the minimum access
 
@@ -41,7 +50,7 @@ Have the user select the intended agent under **Applies to**. Only **Manual** us
 Presets override the switches without changing their positions. **Starter** enables three reads. **All reads** enables 42 reads.
 **All 59 (send + delete)** includes writes, invitations, sends and deletion. Recommend broad presets only on explicit request.
 Review the selection before clicking **Save settings**. Returning to **Manual** restores previous picks, which can include writes.
-Run the preview again after saving. Unsaved changes are invisible. Restart Hermes before using changed Graph tools.
+Run the preview again after saving. Unsaved changes are invisible. Refresh the plugin before using changed Graph tools.
 
 ## Connect or test
 
@@ -56,5 +65,5 @@ Run the preview again after saving. Unsaved changes are invisible. Restart Herme
    From the checkout, run `npm.cmd run doctor`. If the permissions differ, stop and check the profile and saved switches.
 6. Only the user runs `npm.cmd run login` in their terminal. Review scopes, publisher and account before consenting.
    Enter the device code only on Microsoft's sign-in site. If blocked, check client settings and tenant policy with the app owner.
-7. Restart Hermes and open a new chat. Suggest one enabled read, such as two recent email subjects. Compare with Outlook.
+7. Refresh the plugin and open a new chat. Suggest one enabled read, such as two recent email subjects. Compare with Outlook.
    A saved configuration alone cannot prove live access. Sign in again after client, tenant or scope changes.

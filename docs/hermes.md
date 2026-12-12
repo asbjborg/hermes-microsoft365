@@ -36,6 +36,21 @@ The model may discover tools through Hermes tool search.
 
 ## Diagnose missing tools
 
+Reopening Desktop can reconnect to a gateway that still runs the previous plugin code.
+If the setup skill loads but cannot find `setup_preview`, check the profile with `hermes-canary.exe config path`.
+After pending Microsoft 365 calls finish, refresh just this plugin in that profile. Run each command separately.
+
+```powershell
+hermes-canary.exe plugins disable microsoft365
+hermes-canary.exe plugins enable microsoft365
+```
+
+Check that the gateway acknowledged the reload. Open a new chat and select **m365-setup**.
+If the gateway did not answer, plan a gateway restart when other agents are idle.
+The same refresh applies after changing operations, connection mode or custom IDs.
+
+### Other checks
+
 ```powershell
 hermes-canary.exe config path
 hermes-canary.exe plugins list --enabled --user
@@ -52,7 +67,7 @@ npm.cmd run demo
   Resolve the conflict before using the tools. Avoid adding another server manually.
 - Check the agent's tool settings if the plugin is enabled but the tools remain hidden.
   Hermes can further restrict the tools selected in plugin settings.
-- Restart Desktop after changing the selection. Check that the account and CLI use the same `HERMES_HOME` if you override it.
+- Refresh the plugin after changing the selection. Check that the account and CLI use the same `HERMES_HOME` if you override it.
 
 ## Repeat the Canary test
 

@@ -59,7 +59,7 @@ test('selection controls discovery and calls even with hostile ambient variables
   assert.match(forced.content[0].text, /disabled/);
   saveSettings(dir, starter());
   const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
-  assert.match(stale.content[0].text, /Restart Hermes/);
+  assert.match(stale.content[0].text, /Disable and re-enable/);
 });
 
 test('all reads visible with no writes, cross-service demo and traversal protection', async t => {
@@ -171,7 +171,7 @@ test('all preset keeps demo immutable and switching to None revokes existing cal
   assert.match(send.content[0].text, /No changes/);
   saveSettings(dir, { ...config, selection: 'None' });
   const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
-  assert.match(stale.content[0].text, /Restart Hermes/);
+  assert.match(stale.content[0].text, /Disable and re-enable/);
 });
 
 test('cancellation, forged approvals and stale settings stop requests before dispatch', async () => {

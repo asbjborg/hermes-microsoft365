@@ -18,7 +18,7 @@ try {
       if (tools.length && request.params.name === setupTool.name) {
         return setupPreview(dir, request.params.arguments);
       }
-      if (connection === null) throw new SetupError('Setup only. Save valid custom IDs and restart Hermes.');
+      if (connection === null) throw new SetupError('Setup only. Save valid custom IDs, then disable and re-enable the plugin.');
       return await connection.call(request.params, ctx.mcpReq.signal);
     } catch (error) {
       const text = error instanceof SetupError ? error.message :

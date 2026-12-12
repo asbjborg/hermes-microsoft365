@@ -30,7 +30,7 @@ Complete the prompt on Microsoft's sign-in site. Check the account and publisher
 
 The Microsoft authentication library also requests `openid`, `profile` and `offline_access`.
 The plugin checks the Graph scopes Microsoft reports. Extra or missing Graph scopes stop access.
-Changing the client, tenant or requested scopes requires another sign-in. Changing tools within the same grants requires a Hermes restart.
+Changing the client, tenant or requested scopes requires another sign-in. [Refresh the plugin](hermes.md#diagnose-missing-tools) after changing tools or signing in.
 
 ## First live checks
 
@@ -69,16 +69,16 @@ Each profile keeps its own session under `plugin-data\microsoft365`.
 | Dependencies missing or unexpected version | Run `npm.cmd ci --ignore-scripts --omit=optional` and `npm.cmd run doctor`. |
 | Settings missing | Check the selected agent and the enabled plugin. Use `hermes-canary.exe plugins config microsoft365` to inspect native settings. |
 | Invalid settings | Check the two ID fields for custom sign-in. Verify that Hermes can load the agent configuration. |
-| Preferences changed | Restart Hermes and open a new chat. |
+| Preferences changed | Refresh the plugin and open a new chat. |
 | Profile busy | Retry after other operations finish. If a crash left `update.lock`, close all plugin processes before removing that file. |
 | Sign-in blocked | Check the selected app, public client flow, admin consent and Conditional Access. Do not weaken tenant policy. |
 | Grant differs from the preview | Review existing consent. Retry with a dedicated public client limited to the required Graph permissions. |
-| Session expired, wrong account or unreadable cache | Close Hermes. Run `npm.cmd run logout`, sign in again and restart Hermes. |
+| Session expired, wrong account or unreadable cache | Run `npm.cmd run logout`, sign in again and refresh the plugin. |
 | Graph 403 or missing resource | Verify access in Microsoft 365, the selected mailbox, meeting policies, permissions and resource IDs. |
 | Graph 412 or uncertain write outcome | Read the target again. Review the new ETag and contents before any retry. |
 | Missing tools | Follow the [Hermes profile checks](hermes.md#diagnose-missing-tools). |
 
-Set **Connection** to `demo` in Hermes plugin settings. Save and restart Hermes.
+Set **Connection** to `demo` in Hermes plugin settings. Save and refresh the plugin.
 Switching modes keeps the local session. Run `npm.cmd run logout` to remove it. Only Microsoft or the tenant administrator can revoke consent.
 
 ## Verification
