@@ -116,7 +116,9 @@ try {
     const bootstrap = { ...env };
     delete bootstrap.HTTP_PROXY;
     delete bootstrap.HTTPS_PROXY;
-    await promisify(execFile)(cli, ['pm', 'install', '--extra', 'mcp'], {
+    // On a fresh host the MCP extra alone assumes these runtime tools already exist.
+    const packages = ['ffmpeg', 'node', 'npm', 'pnpm', 'ripgrep'];
+    await promisify(execFile)(cli, ['pm', 'install', ...packages, '--extra', 'mcp'], {
       cwd: profile, env: bootstrap, timeout: 240000, maxBuffer: 8 * 1024 * 1024
     });
   }
