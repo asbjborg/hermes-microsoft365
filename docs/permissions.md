@@ -49,7 +49,11 @@ Its published tool list does not guarantee that the built-in registration can ob
   Leave SharePoint disabled if your organization requires selected-site access.
 - The Microsoft sign-in prompt can include [identity and offline access scopes](https://learn.microsoft.com/entra/identity-platform/scopes-oidc).
   They support sign-in and token renewal. The Graph preview lists service permissions.
-- If scopes differ from the preview, the plugin refuses access. Check existing consent and the selected app. Consider a dedicated public client.
+- [Entra adds User.Read by default](https://learn.microsoft.com/en-us/security/zero-trust/develop/protect-api) to new registrations.
+  For custom clients only, the plugin accepts this additional delegated grant on sign-in and renewal.
+  [User.Read](https://learn.microsoft.com/en-us/graph/permissions-reference#userread) allows access to your profile and basic organization information.
+  The plugin does not request it or enable a profile tool.
+- Missing Graph permissions and other unexpected Graph permissions block access. Check existing consent and the selected app. Consider a dedicated public client.
   Local logout clears the local session. It does not revoke prior Microsoft grants.
 
 [Offline tests](../tests/catalog.test.mjs) compare the preview with the pinned CLI and exercise every route against a local stub.

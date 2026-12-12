@@ -29,7 +29,9 @@ Verify the scopes in the terminal. Only use the code from a sign-in you started 
 Complete the prompt on Microsoft's sign-in site. Check the account and publisher before consenting. Never send a device code to the agent.
 
 The Microsoft authentication library also requests `openid`, `profile` and `offline_access`.
-The plugin checks the Graph scopes Microsoft reports. Extra or missing Graph scopes stop access.
+The plugin checks the Graph scopes Microsoft reports. For custom apps, it accepts Entra's default delegated `User.Read` if returned.
+You do not need to add it. Missing scopes and all other extra Graph permissions block access.
+The terminal lists missing permissions and recognized unexpected permissions. Review these names before changing the registration.
 Changing the client, tenant or requested scopes requires another sign-in. [Refresh the plugin](hermes.md#diagnose-missing-tools) after changing tools or signing in.
 
 ## First live checks

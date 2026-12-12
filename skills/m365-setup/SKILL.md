@@ -23,6 +23,9 @@ Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or f
 - For a permission request, print `requestedDelegatedScopes` verbatim, one per line in a copyable block.
   Explain which switches need each scope. A broader permission can cover several reads.
   Keep the combined list intact. Do not add scopes from individual switches.
+  For custom apps, explain separately that Entra can include its default delegated `User.Read`.
+  The plugin accepts it without requesting it. Never recommend adding it or removing it to fix a mismatch.
+  Check the reported missing or unexpected permission names. Configured permissions alone cannot prove which scopes Microsoft returned.
 - Label these as requested delegated Microsoft Graph permissions. The preview cannot verify grants, account access or tenant policy.
   In demo mode they describe a future live connection. Flag administrator consent and access notes from selected operations.
 - If invoked without a question and the IDs are valid, offer **Try the demo**, **Connect an account**, or **Review permissions**.
@@ -64,6 +67,7 @@ Run the preview again after saving. Unsaved changes are invisible. Refresh the p
 5. Have the user run `hermes-canary.exe config path` locally. Confirm the terminal targets the same agent before login.
    From the checkout, run `npm.cmd run doctor`. If the permissions differ, stop and check the profile and saved switches.
 6. Only the user runs `npm.cmd run login` in their terminal. Review scopes, publisher and account before consenting.
-   Enter the device code only on Microsoft's sign-in site. If blocked, check client settings and tenant policy with the app owner.
+   Enter the device code only on Microsoft's sign-in site. If shared in chat, cancel that attempt and start a fresh login locally.
+   If blocked, check client settings and tenant policy with the app owner.
 7. Refresh the plugin and open a new chat. Suggest one enabled read, such as two recent email subjects. Compare with Outlook.
    A saved configuration alone cannot prove live access. Sign in again after client, tenant or scope changes.

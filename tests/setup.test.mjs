@@ -117,6 +117,16 @@ test('reject missing and extra Graph grants and a mismatched tenant', () => {
   const result = { accessToken: 'synthetic', account: { username: 'test@example.invalid' }, expiresOn: new Date(Date.now() + 3600000),
     scopes: ['https://graph.microsoft.com/mail.read', 'Calendars.Read', 'profile', 'openid', 'offline_access'] };
   checkGrant(config, result);
+  const custom = { ...config, client: 'custom', tenantId: 'one' };
+  const grant = { ...result, tenantId: 'one', scopes: [...result.scopes, 'https://graph.microsoft.com/User.Read'] };
+  checkGrant(custom, grant);
+  checkGrant(custom, { ...result, tenantId: 'one' });
+  assert.throws(() => checkGrant(config, grant), /Unexpected User.Read/);
+  assert.throws(() => checkGrant(custom, { ...grant, scopes: ['User.Read', 'Mail.Read'] }), /Missing Calendars.Read/);
+  for (const extra of ['User.Read.All', 'User.ReadBasic.All', 'Mail.Send', 'https://example.invalid/User.Read']) {
+    assert.throws(() => checkGrant(custom, { ...grant, scopes: [...grant.scopes, extra] }),
+      error => error.message.includes('Unexpected ') && !error.message.includes('example.invalid'));
+  }
   assert.throws(() => checkGrant(config, { ...result, scopes: ['Mail.Read'] }), /differ/);
   assert.throws(() => checkGrant(config, { ...result, scopes: [...result.scopes, 'Mail.Send'] }), /differ/);
   assert.throws(() => checkGrant({ ...config, client: 'custom', tenantId: 'one' }, { ...result, tenantId: 'two' }), /tenant/);

@@ -10,6 +10,9 @@ try {
     if (!process.stdout.isTTY || !process.stdin.isTTY) throw new SetupError('Run login in an interactive Windows terminal.');
     const settings = readSettings(dir);
     console.log('Delegated Graph permissions · ' + scopes(settings.config).join(', '));
+    if (settings.config.client === 'custom') {
+      console.log('Custom app · Entra may also return User.Read (profile and basic organization details). The plugin accepts it without requesting it.');
+    }
     console.log('Use only the code shown in this terminal. Do not share it.');
     await login(dir, settings, response => console.log(response.message));
     console.log('Signed in. Disable and re-enable the plugin. Try a small read in a new chat.');

@@ -63,7 +63,7 @@ function fakeIdentity(t, registration, onRefresh) {
       iss: origin + '/' + tenant + '/v2.0', exp: Math.floor(Date.now() / 1000) + 3600
     };
     return Response.json({
-      token_type: 'Bearer', scope: 'Mail.Read Calendars.Read profile openid',
+      token_type: 'Bearer', scope: 'Mail.Read Calendars.Read profile openid' + (registration === 'custom' ? ' User.Read' : ''),
       // Force one silent refresh on the custom registration.
       expires_in: !refresh && registration === 'custom' ? 30 : 3600,
       access_token: refresh ? 'offline-renewed' : 'offline-access', refresh_token: 'offline-refresh',
