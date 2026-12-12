@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-rc.1 · Cross-platform release candidate
+
+- Install on macOS and Linux with a profile-specific link. Keep Windows DPAPI sessions in place.
+- Protect macOS sessions with Keychain and Linux sessions with Secret Service or an explicit private key file.
+- Sign in, renew, inspect or disconnect a named account from a private terminal. Headless sign-in uses a Microsoft device code.
+- Recover from a lost key after disconnecting every alias. The reset archives references and preserves the actual key.
+- Preserve approvals when a client reorders JSON fields. Reject changes to values, array order, accounts or settings.
+- Verify isolated installations, native storage and Microsoft authentication flows with synthetic identities.
+
 ## 0.9.5 · Teams message approvals
 
 - Normalize text and HTML formats before reviewing Teams chat messages, channel posts and replies.

@@ -1,13 +1,22 @@
-# Windows release checks
+# Release checks
 
 Record the build, date and pass, fail or blocked for each row. Use synthetic fixtures or an approved test tenant.
 Keep evidence private. Never publish account details. A successful mock test cannot establish tenant access.
 
+## Release candidate coverage
+
+- Windows Desktop Canary has live custom Entra account coverage, including two accounts and an authorized mail send.
+- The automated checks use simulated Microsoft responses. Test real browser launch and consent separately on macOS and Linux.
+- Headless Linux requires a trusted interactive terminal for device login. Unattended changes must fail without approval.
+- Built-in app consent and live Teams transcripts remain unverified. Planner returned HTTP 503 in Graph Explorer and Hermes.
+- The automated installer tests cover CLI installation. Fresh Windows double-click installation and Market installation need separate checks.
+
 ## Offline
 
-- Install from a clean branch checkout with locked dependencies. Run `npm.cmd test` and `npm.cmd run demo`.
+- Install from a clean branch checkout with locked dependencies. Run `npm test` and `npm run demo`. Use `npm.cmd` in Windows PowerShell.
 - Run `node tests/hermes.mjs` and `node tests/hermes.mjs --setup-only` in Windows Canary.
 - Run `node tests/hermes.mjs --approval`. Check that the unattended session declines. Test the fictional card in Desktop too.
+- Repeat all three Hermes checks on macOS and Linux. In disposable CI environments, append `--prepare-runtime` to install Hermes dependencies before the offline checks.
 - Check the [release branch](https://github.com/asbjborg/hermes-microsoft365/tree/codex/m365-first-release) CI result before tagging.
 - Verify the Desktop installer on a clean Windows profile. Confirm the selected paths before accepting.
 - Test the Market installer separately after the default branch contains the plugin. Verify dependency installation before recommending it.

@@ -1,6 +1,6 @@
 {
   "name": "hermes-microsoft365",
-  "version": "0.9.5",
+  "version": "1.0.0-rc.1",
   "private": true,
   "license": "MIT",
   "description": "A delegated Microsoft 365 integration for Hermes Agent",

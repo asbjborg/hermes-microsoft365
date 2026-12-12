@@ -50,9 +50,9 @@ Open the plugin settings in Desktop or run `hermes plugins config microsoft365` 
 Choose your tools and follow the [sign-in guide](sign-in.md). Start with read access.
 
 - **Desktop** — Start a new chat and select `m365-setup`.
-- **Headless** — Use `npm run login` from the plugin folder in a private terminal on the host.
+- **Headless** — First register the [private key path](sign-in.md#headless-linux) in the same profile as the gateway.
+  Use `npm run login` from the plugin folder in a private terminal on the host.
   Complete device sign-in on a trusted device. Keep codes out of chat and log files.
-  Register the private key path with `node bin/key-file.mjs /absolute/path/to/key` in the same profile as the gateway.
 
 Only an interactive client with MCP form support can approve a write.
 

@@ -17,6 +17,8 @@ This local check needs no sign-in. Never use a shell, read profile files, change
 Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or full logs.
 
 - Show the saved mode, client, Tool selection, `operationCount` and any selected writes, sends or deletes.
+- Use `signInSurface` to distinguish a desktop from a terminal-only host. For remote gateways, confirm where the agent runs.
+  If the host has no local browser, use the terminal instructions below. Do not start a browser on the remote host.
 - If `invalidIds` lists fields, explain that setup is available and Graph access is blocked.
   Identify the missing or invalid IDs by name. The permission list is still valid for planning.
   For a bare invocation, ask whether the user already has an Entra app registration. Then guide custom setup below.
@@ -71,7 +73,20 @@ Run the preview again after saving. Unsaved changes are invisible.
 4. Set **Connection** to `live`, select the chosen client and save. Check the preview again.
 5. Use the account controls below. After signing in, suggest a new chat and a small read to compare with Outlook.
 
-## Account controls
+## Terminal sign-in
+
+When `signInSurface` is `terminal`, explain that a trusted person must sign in on the agent host.
+Use the same OS account and Hermes profile as the gateway. Ask them to check the plugin's sign-in guide first.
+On headless Linux, configure the private key path before login. Never request the key, device code or screenshots.
+Give one step at a time. Never run these commands or capture their output for the user.
+
+- Use `npm run setup` from the plugin directory to choose live mode and the desired tools.
+- Use `npm run doctor` to check storage and permissions, then `npm run login` for primary.
+- To add lab, use `npm run login -- lab custom`, `npm run login -- lab profile` or `npm run login -- lab builtin`.
+- Use `npm run login -- lab` to renew lab, `node bin/account.mjs show lab` to inspect it or `npm run logout -- lab` to disconnect.
+- After confirmation, refresh setup_preview. Never infer successful service access from the saved account list.
+
+## Desktop account controls
 
 List saved `accountAliases` without email addresses. Aliases are visible in chat and filenames.
 Use `primary` for the first account. Ask for the target alias if unclear. Never guess which account to replace.

@@ -1,6 +1,7 @@
 # Sign in and test Microsoft 365
 
-Start with the [Windows installer](../README.md#start-in-hermes-desktop-canary). Use the same local Hermes agent throughout setup.
+Start with the [Windows installer](../README.md#start-in-hermes-desktop-canary) or the [macOS and Linux guide](install-unix.md).
+Use the same OS user and Hermes profile throughout setup.
 
 ## Choose a client
 
@@ -20,7 +21,11 @@ Do not create a client secret. Browser sign-in uses MSAL with PKCE and a tempora
 Built-in sign-in uses the [device authorization flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code).
 It does not accept application credentials, pasted tokens or tenant-wide application permissions.
 
-## Sign in locally
+## Sign in on a desktop
+
+Unlock your login Keychain on macOS. On Linux, run Hermes in your graphical session with an unlocked Secret Service collection.
+For Debian or Ubuntu desktops, install `libsecret-tools`, a provider such as `gnome-keyring`, and `xdg-utils`.
+The browser must run on the agent host. For SSH or a remote gateway, use [terminal sign-in](#terminal-sign-in).
 
 Select **m365-setup** from the chat skill list. Use one of these requests.
 
@@ -59,17 +64,55 @@ Calls run sequentially. Each account has separate upstream processes for enabled
 A shared mailbox is a resource accessed through an authorized alias. It does not need its own sign-in.
 
 Ask setup to disconnect one alias at a time before uninstalling. Approve only the intended alias.
-Terminal login and logout target `primary` only.
 
-### Optional terminal alternative
+## Headless Linux
 
-```powershell
-npm.cmd run doctor
-npm.cmd run login
+Use the service account that runs Hermes. Confirm the profile with `hermes config path`.
+Configure storage **before** the first sign-in. A graphical keyring is unnecessary with a private key file.
+Use a persistent, randomly generated 32-byte binary key. Keep it outside the checkout and the Hermes profile.
+The file must belong to that user, have mode 0400 or 0600, and have no symlinks or extra hard links.
+
+For a new key, use a private directory. This example refuses to overwrite an existing file.
+
+```sh
+mkdir -p -m 700 "$HOME/.config/hermes-m365"
+node --input-type=module -e 'import {writeFileSync} from "node:fs"; import {randomBytes} from "node:crypto"; writeFileSync(process.argv[1], randomBytes(32), {flag:"wx",mode:0o600})' "$HOME/.config/hermes-m365/session.key"
+node bin/key-file.mjs "$HOME/.config/hermes-m365/session.key"
 ```
 
-Verify the scopes in the terminal. Only use the code from a sign-in you started yourself.
-Complete the prompt on Microsoft's sign-in site. Check the account and publisher before consenting. Never send a device code to the agent.
+For a provisioned key, run only the last command with its absolute path.
+This registers the path in the selected profile. It does not copy the key.
+Alternatively, set `M365_KEY_FILE` to the same absolute path in both the gateway and the login terminal.
+If both settings exist, they must match. Never place the key itself in an environment variable or chat.
+Protect backups of the key separately. Losing the key requires new sign-ins.
+
+## Terminal sign-in
+
+Run these commands in the plugin directory on the agent host. On Windows PowerShell, use `npm.cmd` for `npm`.
+Set **Connection** to `live` and choose **Starter** in the settings editor. For a custom client, enter both IDs.
+Device sign-in requires the app and tenant to allow the public client device flow.
+
+```sh
+npm run setup
+npm run doctor
+npm run login
+```
+
+Check the alias, registration and permissions. Confirm with `y`. Open the displayed Microsoft address on a trusted device.
+Use the code only for that sign-in. Return to the terminal, verify the identity and confirm with `y` to save.
+Use a private, interactive terminal without session recording. Piped account commands are refused.
+Never ask an agent to run these commands or capture the screen for you.
+
+| Action | Command |
+| --- | --- |
+| Add a second account using a different app | `npm run login -- lab custom` |
+| Add with the profile or built-in app | `npm run login -- lab profile` or `npm run login -- lab builtin` |
+| Renew or replace a saved account | `npm run login -- lab` |
+| Check the saved identity | `node bin/account.mjs show lab` |
+| Disconnect one alias | `npm run logout -- lab` |
+
+Omit the alias to target `primary`. Use a new chat for the first read.
+Unattended clients cannot approve writes. Keep read-only tools selected for unattended jobs.
 
 The Microsoft authentication library also requests `openid`, `profile` and `offline_access`.
 The plugin checks the Graph scopes Microsoft reports. For custom apps, it accepts Entra's default delegated `User.Read` if returned.
@@ -99,26 +142,30 @@ Check Drafts in Outlook. Remove the test draft manually. Leave send, invitations
 
 Hermes stores the selections in `plugins.entries.microsoft365.settings` within the active agent's `config.yaml`.
 Only Hermes writes these settings. The bridge reads them for discovery and checks them again before each call.
-Hermes passes the active profile in `HERMES_HOME`. Without that variable, terminal commands use `hermes-canary.exe config path`.
-For another agent or stable Hermes, set `HERMES_HOME` in PowerShell to that agent's configuration directory before running account commands.
+Hermes passes the active profile in `HERMES_HOME`. Terminal commands otherwise use `hermes config path` on Unix or `hermes-canary.exe config path` on Windows.
+For another agent or CLI, set `HERMES_HOME` to the absolute directory containing that agent's configuration file.
 
-Each profile keeps its sessions under `plugin-data\microsoft365`.
+Each profile keeps its sessions under `plugin-data/microsoft365`.
 
 - `msal.dpapi` holds the primary token cache. Each additional account uses `account-<alias>.dpapi` for its cache and registration. [Windows DPAPI](https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata) protects it for the current Windows user.
-- Programs running under the same Windows identity can access that user's data. Protect the checkout, profile, model provider and desktop session.
+- macOS and Linux use `msal.sealed` and `account-<alias>.sealed`. AES-256-GCM binds each session to the profile path and alias.
+  Keep the original profile directory and `vault.id`. The desktop stores the encryption key in Keychain or Secret Service.
+  Headless Linux can use the private key above. Moving a profile requires signing in again.
+- Programs running under the same OS identity may access that user's data. Protect the checkout, profile, model provider and session.
 - The bridge gives the pinned child process a short-lived access token through [Softeria's token interface](https://github.com/Softeria/ms-365-mcp-server#3-bring-your-own-token-byot).
   It renews access through MSAL. It never gives the refresh token to Softeria.
 
 | Symptom | Action |
 | --- | --- |
-| Dependencies missing or unexpected version | Run `npm.cmd ci --ignore-scripts --omit=optional` and `npm.cmd run doctor`. |
-| Settings missing | Check the selected agent and the enabled plugin. Use `hermes-canary.exe plugins config microsoft365` to inspect native settings. |
+| Dependencies missing or unexpected version | Run `npm ci --ignore-scripts --omit=optional` and `npm run doctor`. |
+| Settings missing | Check the selected agent and the enabled plugin. Run `npm run setup` to inspect settings. |
 | Invalid settings | Check the two ID fields for custom sign-in. Verify that Hermes can load the agent configuration. |
 | Preferences changed | Wait a few seconds and open a new chat. |
 | Profile busy | Retry after other operations finish. If a crash left `update.lock`, close all plugin processes before removing that file. |
 | Sign-in blocked | Check the selected app, public client flow, admin consent and Conditional Access. Do not weaken tenant policy. |
 | Grant differs from the preview | Review existing consent. Retry with a dedicated public client limited to the required Graph permissions. |
-| Session expired, wrong account or unreadable cache | Ask **m365-setup** to disconnect, then sign in again. |
+| Session expired or wrong account | Renew the selected alias. Confirm its identity before saving. |
+| Storage changed or unavailable | Unlock the keyring or restore the original file, permissions, path and profile. See lost-key recovery below. |
 | Graph 403 or missing resource | Verify access in Microsoft 365, the selected mailbox, meeting policies, permissions and resource IDs. |
 | Graph 412 or uncertain write outcome | Read the target again. Review the new ETag and contents before any retry. |
 | Graph 429, 503 or 504 | Wait before another read. Check the Microsoft app if failures persist. Never repeat an uncertain change automatically. |
@@ -127,13 +174,25 @@ Each profile keeps its sessions under `plugin-data\microsoft365`.
 Set **Connection** to `demo` in Hermes plugin settings. Save and open a new chat.
 Switching modes keeps saved sessions. Disconnect individual aliases in live mode. Only Microsoft or the tenant administrator can revoke consent.
 
+### Lost-key recovery on macOS and Linux
+
+First try restoring access to the original key. A temporary keyring outage does not require a reset.
+If the key is permanently lost, stop pending sign-ins and writes. Confirm the profile before removing any session.
+
+1. Run `npm run logout -- primary` and repeat for each additional alias. Review each confirmation.
+2. Run `node bin/key-file.mjs --reset`. Check the displayed profile and confirm only if it is correct.
+3. Configure storage again, then sign in separately for each alias.
+
+Reset refuses to run while any sealed session remains. It archives the old references under `previous-vault-*`.
+It leaves the actual key, OS keyring and Microsoft consent unchanged.
+
 ## Verification
 
-Run `npm.cmd test` for the installed server and mock Graph tests. Windows also exercises the real Microsoft library with simulated identity responses.
+Run `npm test` for the installed server and mock Graph tests. CI exercises MSAL with simulated identity responses on each platform.
 Run `node tests/hermes.mjs --approval` to verify that an unattended agent declines the simulated approval.
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 
-Use `node tests/hermes.mjs` with [Hermes Desktop Canary](hermes.md#repeat-the-canary-test) to exercise the agent with a loopback model.
-The test also reads the native form through the Canary CLI and checks all 64 fields.
+Use `node tests/hermes.mjs` with [Windows Canary](hermes.md#repeat-the-canary-test) or the [Unix CLI](acceptance.md#offline) to exercise the agent with a loopback model.
+The test also reads the native form through the Hermes CLI and checks all 64 fields.
 
 These checks cannot establish access in your tenant. Verify the Desktop window, consent and real service responses with the live checks above.

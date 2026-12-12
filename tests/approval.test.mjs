@@ -139,7 +139,7 @@ test('native custom registration advances only on a matching explicit answer', v
   });
   const signal = new AbortController().signal;
   const args = { action: 'add', accountAlias: 'lab', registration: 'custom' };
-  const submit = (card, content) => cards(args, signal, {
+  const submit = (card, content) => cards({ registration: 'custom', accountAlias: 'lab', action: 'add' }, signal, {
     requestState: () => card.requestState, inputResponses: { account: { action: 'accept', content } }
   });
   const ids = await cards(args, signal, fresh);
