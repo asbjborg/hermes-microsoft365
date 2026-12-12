@@ -1,6 +1,11 @@
 import { profile, readSettings, scopes, SetupError } from '../lib/config.mjs';
 
 try {
+  if (process.argv[2] === '--runtime-only') {
+    const { installedVersion } = await import('../lib/upstream.mjs');
+    console.log('Bundled Softeria ' + installedVersion());
+    process.exit(0);
+  }
   const { state } = await import('../lib/status.mjs');
   const { liveBridgeFactory } = await import('../lib/bridge.mjs');
   const dir = profile();
@@ -18,6 +23,6 @@ try {
   await check.close();
 } catch (error) {
   console.error(error instanceof SetupError ? error.message :
-    'Offline check failed. Verify profile access and run npm ci --ignore-scripts --omit=optional.');
+    'Offline check failed. Verify profile access and reinstall the complete plugin.');
   process.exitCode = 1;
 }

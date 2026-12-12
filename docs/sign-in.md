@@ -1,6 +1,6 @@
 # Sign in and test Microsoft 365
 
-Start with the [Windows installer](../README.md#start-in-hermes-desktop-canary) or the [macOS and Linux guide](install-unix.md).
+Start with [Hermes Market](../README.md#install-from-hermes-market), the [Windows installer](../README.md#start-in-hermes-desktop-canary) or the [macOS and Linux guide](install-unix.md).
 Use the same OS user and Hermes profile throughout setup.
 
 ## Choose a client
@@ -88,14 +88,14 @@ Protect backups of the key separately. Losing the key requires new sign-ins.
 
 ## Terminal sign-in
 
-Run these commands in the plugin directory on the agent host. On Windows PowerShell, use `npm.cmd` for `npm`.
+Run these commands in the plugin directory on the agent host.
 Set **Connection** to `live` and choose **Starter** in the settings editor. For a custom client, enter both IDs.
 Device sign-in requires the app and tenant to allow the public client device flow.
 
 ```sh
-npm run setup
-npm run doctor
-npm run login
+node bin/setup.mjs
+node bin/doctor.mjs
+node bin/account.mjs login
 ```
 
 Check the alias, registration and permissions. Confirm with `y`. Open the displayed Microsoft address on a trusted device.
@@ -105,11 +105,11 @@ Never ask an agent to run these commands or capture the screen for you.
 
 | Action | Command |
 | --- | --- |
-| Add a second account using a different app | `npm run login -- lab custom` |
-| Add with the profile or built-in app | `npm run login -- lab profile` or `npm run login -- lab builtin` |
-| Renew or replace a saved account | `npm run login -- lab` |
+| Add a second account using a different app | `node bin/account.mjs login lab custom` |
+| Add with the profile or built-in app | `node bin/account.mjs login lab profile` or `node bin/account.mjs login lab builtin` |
+| Renew or replace a saved account | `node bin/account.mjs login lab` |
 | Check the saved identity | `node bin/account.mjs show lab` |
-| Disconnect one alias | `npm run logout -- lab` |
+| Disconnect one alias | `node bin/account.mjs logout lab` |
 
 Omit the alias to target `primary`. Use a new chat for the first read.
 Unattended clients cannot approve writes. Keep read-only tools selected for unattended jobs.
@@ -157,8 +157,8 @@ Each profile keeps its sessions under `plugin-data/microsoft365`.
 
 | Symptom | Action |
 | --- | --- |
-| Dependencies missing or unexpected version | Run `npm ci --ignore-scripts --omit=optional` and `npm run doctor`. |
-| Settings missing | Check the selected agent and the enabled plugin. Run `npm run setup` to inspect settings. |
+| Missing bundled files or unexpected version | Restore the complete release, including `runtime/`. Run `node bin/doctor.mjs` from that folder. |
+| Settings missing | Check the selected agent and the enabled plugin. Run `node bin/setup.mjs` to inspect settings. |
 | Invalid settings | Check the two ID fields for custom sign-in. Verify that Hermes can load the agent configuration. |
 | Preferences changed | Wait a few seconds and open a new chat. |
 | Profile busy | Retry after other operations finish. If a crash left `update.lock`, close all plugin processes before removing that file. |
@@ -179,7 +179,7 @@ Switching modes keeps saved sessions. Disconnect individual aliases in live mode
 First try restoring access to the original key. A temporary keyring outage does not require a reset.
 If the key is permanently lost, stop pending sign-ins and writes. Confirm the profile before removing any session.
 
-1. Run `npm run logout -- primary` and repeat for each additional alias. Review each confirmation.
+1. Run `node bin/account.mjs logout primary` and repeat for each additional alias. Review each confirmation.
 2. Run `node bin/key-file.mjs --reset`. Check the displayed profile and confirm only if it is correct.
 3. Configure storage again, then sign in separately for each alias.
 
@@ -188,7 +188,8 @@ It leaves the actual key, OS keyring and Microsoft consent unchanged.
 
 ## Verification
 
-Run `npm test` for the installed server and mock Graph tests. CI exercises MSAL with simulated identity responses on each platform.
+In a separate checkout, run `npm ci --ignore-scripts --omit=optional` before `npm test` for the server and mock Graph tests.
+CI exercises MSAL with simulated identity responses on each platform.
 Run `node tests/hermes.mjs --approval` to verify that an unattended agent declines the simulated approval.
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 

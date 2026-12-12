@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.2 · Self-contained Git installation
+
+- Include the pinned JavaScript dependencies so the plugin can run when Hermes skips npm installation.
+- Start the demo or check MCP discovery with Node.js 24 or newer from a fresh checkout.
+- Document direct Git installation in Hermes Market and safe updates for linked checkouts.
+
 ## 1.0.0-rc.1 · Cross-platform release candidate
 
 - Install on macOS and Linux with a profile-specific link. Keep Windows DPAPI sessions in place.

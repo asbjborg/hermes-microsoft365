@@ -55,7 +55,6 @@ try {
 
     & node -e "if (Number(process.versions.node.split('.')[0]) < 24) process.exit(1)"
     if ($LASTEXITCODE -ne 0) { throw 'Install Node.js 24 or newer before you continue.' }
-    $deps = Join-Path $root 'node_modules'
     if ($Interactive -and -not $Preview) {
         Add-Type -AssemblyName System.Windows.Forms
         $caption = 'Microsoft 365 for Hermes Canary'
@@ -63,21 +62,10 @@ try {
         if ($exists) {
             $message = "Reload Microsoft 365 for this profile?`r`n`r`n$config`r`n`r`nHermes will disable and re-enable the plugin from this folder. Finish pending requests first.`r`n$root"
         }
-        if (-not (Test-Path -LiteralPath $deps)) {
-            $message += "`r`n`r`nDownload the locked npm dependencies without running install scripts."
-        }
         if ([Windows.Forms.MessageBox]::Show($message, $caption, 'OKCancel', 'Question', 'Button2') -ne 'OK') { return }
-        if (-not (Test-Path -LiteralPath $deps)) {
-            Push-Location -LiteralPath $root
-            try {
-                & npm.cmd ci --ignore-scripts --omit=optional --no-audit --no-fund
-                if ($LASTEXITCODE -ne 0) { throw 'Could not install Node dependencies.' }
-            } finally { Pop-Location }
-        }
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $deps '@softeria\ms-365-mcp-server\package.json'))) {
-        throw 'Run npm.cmd ci --ignore-scripts --omit=optional from the checkout first.'
-    }
+    & node (Join-Path $root 'bin\doctor.mjs') --runtime-only
+    if ($LASTEXITCODE -ne 0) { throw 'Check the bundled runtime. Reinstall the complete plugin.' }
     $servers = (Invoke-HermesCli mcp list --json) | ConvertFrom-Json
     if ($servers.name -contains 'm365') {
         throw 'An mcp_servers entry named m365 takes precedence. Resolve the name conflict in Hermes first.'

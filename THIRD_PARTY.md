@@ -1,7 +1,12 @@
 # Third-party notices
 
-This independent project installs dependencies through npm. The repository does not bundle their code.
-The [lockfile](package-lock.json) lists resolved versions and integrity hashes. Keep upstream license files with any redistributed dependencies.
+The [runtime](runtime/) bundles third-party JavaScript and Softeria resources for offline use.
+See [licenses and notices](runtime/NOTICES.txt) for the included packages.
+The [lockfile](package-lock.json) records source versions and integrity hashes.
+
+Maintainers can reproduce the bundles with Node.js 24. Run `npm ci --ignore-scripts --include=optional`, then `npm run build`.
+Review the generated changes with the lockfile. The build tool needs its platform-specific optional binary.
+The plugin uses delegated access only. Softeria’s optional application credentials and keytar integrations are excluded.
 
 | Package | Version | License |
 | --- | --- | --- |

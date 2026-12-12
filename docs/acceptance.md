@@ -13,13 +13,15 @@ Keep evidence private. Never publish account details. A successful mock test can
 
 ## Offline
 
-- Install from a clean branch checkout with locked dependencies. Run `npm test` and `npm run demo`. Use `npm.cmd` in Windows PowerShell.
+- Run `node bin/demo.mjs` from a clean checkout without `node_modules`. Expect three synthetic MCP reads.
+- For the test suite, run `npm ci --ignore-scripts --omit=optional` and `npm test`. Use `npm.cmd` in Windows PowerShell.
 - Run `node tests/hermes.mjs` and `node tests/hermes.mjs --setup-only` in Windows Canary.
 - Run `node tests/hermes.mjs --approval`. Check that the unattended session declines. Test the fictional card in Desktop too.
 - Repeat all three Hermes checks on macOS and Linux. In disposable CI environments, append `--prepare-runtime` to install Hermes dependencies before the offline checks.
-- Check the [release branch](https://github.com/asbjborg/hermes-microsoft365/tree/codex/m365-first-release) CI result before tagging.
+- Check the [CI result](https://github.com/asbjborg/hermes-microsoft365/actions) for the release commit before tagging.
 - Verify the Desktop installer on a clean Windows profile. Confirm the selected paths before accepting.
-- Test the Market installer separately after the default branch contains the plugin. Verify dependency installation before recommending it.
+- Test [Market installation from Git](../README.md#install-from-hermes-market) in a fresh profile. Leave **Force reinstall** off.
+- Confirm the installed commit and version. Check setup preview, the fictional inbox and calendar without installing any dependencies manually.
 
 ## Interactive acceptance
 

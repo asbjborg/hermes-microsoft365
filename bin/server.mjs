@@ -1,5 +1,5 @@
-import { Server } from '@modelcontextprotocol/server';
-import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { Server } from '../runtime/dist/sdk.mjs';
+import { StdioServerTransport } from '../runtime/dist/sdk.mjs';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { approvalGate } from '../lib/approval.mjs';

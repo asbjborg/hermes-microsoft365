@@ -1,14 +1,34 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 1.0.0-rc.1** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
+**Version 1.0.0-rc.2** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
 The starter enables three reads. Live writes require a one-time decision on a Hermes card.
 
-## Choose your Hermes host
+## Install from Hermes Market
 
-Install on the computer running the agent. Use Node.js 24 or newer and a Hermes build that supports portable plugins.
-Extract the [release branch ZIP](https://github.com/asbjborg/hermes-microsoft365/archive/refs/heads/codex/m365-first-release.zip) into a trusted, permanent folder.
+The agent host needs **Node.js 24 or newer** and Hermes with portable plugin support.
+RC2 includes the JavaScript dependencies. You can start the plugin without running npm.
+
+1. In Hermes Desktop, open **Hermes Market → Plugins → +**.
+2. Paste this URL into **Repository** and select **Review repository**.
+
+   ```text
+   https://github.com/asbjborg/hermes-microsoft365
+   ```
+
+3. Check the owner, repository and plugin name `microsoft365`. Market can label custom sources **Unverified**.
+4. Under **Advanced**, check **Install for agent**. Choose a profile without an existing copy. Leave **Force reinstall** off.
+5. Select **Install**. Open a new chat with that agent and keep **Connection** on `demo`.
+6. Ask for the [demo briefing](#choose-tools). Expect the fictional Harbor launch. No Microsoft account is needed.
+
+The URL follows the default branch. For a fixed version, enter the release's full 40-character commit SHA under **Pin to commit**.
+If you already linked a checkout, [update that checkout](docs/hermes.md#install-from-a-checkout) or test Market in a separate profile.
+
+## Install from a ZIP or checkout
+
+Extract the [RC2 ZIP](https://github.com/asbjborg/hermes-microsoft365/archive/refs/tags/v1.0.0-rc.2.zip) into a trusted, permanent folder on the agent host.
+The following installers link that folder to Hermes. Keep it in place.
 
 | Host | Start here | Session protection |
 | --- | --- | --- |
@@ -26,18 +46,16 @@ Use the demo before connecting a real account. The demo needs no credential stor
 3. Open a new chat. Type `/m365` and select **m365-setup**.
 4. Ask for the demo or choose [live sign-in](#connect-a-real-account).
 
-**Upgrading a linked checkout** · Finish pending calls and run the same installer once to reload the plugin.
+**Upgrading a linked checkout** · Finish pending calls, update the original folder and run the same installer once to reload the plugin.
 Your saved switches and accounts stay in place. Subsequent settings and session changes refresh automatically.
 
-The installer uses Windows PowerShell internally and downloads locked npm dependencies on first installation.
-No typed commands are needed. Hermes Market installation from the default branch remains unverified.
+The installer uses Windows PowerShell internally. No typed commands are needed.
 
 ## Start on macOS and Linux
 
 Run these commands from the extracted folder. Check the profile and link paths before enabling.
 
 ```sh
-npm ci --ignore-scripts --omit=optional
 node scripts/install-hermes.mjs --preview
 node scripts/install-hermes.mjs
 ```
@@ -47,11 +65,10 @@ For Canary, custom profiles, updates and removal, see the [Unix guide](docs/inst
 
 ## Optional terminal demo
 
-Open a terminal in this checkout. Use `npm.cmd` for `npm` in Windows PowerShell. A fresh installation needs npm registry access once.
+Open a terminal in the plugin folder.
 
 ```sh
-npm ci --ignore-scripts --omit=optional
-npm run demo
+node bin/demo.mjs
 ```
 
 The offline demo uses the real MCP server with a local Graph simulator. It always starts with temporary preferences.
@@ -70,13 +87,12 @@ Use the local Windows agent. Review the paths in the preview before enabling the
 
 ## Choose tools
 
-The installers link this checkout to the selected Hermes profile. Keep the directory in place.
-Open **Settings → Plugins → microsoft365** or run `npm run setup` from the plugin folder.
+Open **Settings → Plugins → microsoft365** or run `node bin/setup.mjs` from the plugin folder.
 
 - Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
 - Choose **Tool selection**. Only **Manual** uses the individual switches. Each switch shows its Graph permission.
 - Save changes and wait a few seconds. Open a new chat if your session still shows the old tools.
-- Run `npm run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
+- Run `node bin/doctor.mjs` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
 
 | Tool selection | Active operations |
 | --- | --- |
@@ -204,17 +220,19 @@ This independent [portable Hermes plugin](https://hermesagent.com/docs/developer
 It starts the pinned server over stdio with a tool allowlist and delegated scopes. It checks discovery and filters each call.
 [Microsoft's MSAL Node library](https://learn.microsoft.com/entra/msal/javascript/node/acquire-token-requests) handles delegated sign-in and renewal.
 Hermes renders the [native settings form](https://hermesagent.com/docs/developer-guide/plugins#settings-form-in-the-desktop) from `plugin.json`.
-The optional `npm run setup` command opens the terminal editor using Windows Canary or the Unix `hermes` CLI.
+The optional `node bin/setup.mjs` command opens the terminal editor using Windows Canary or the Unix `hermes` CLI.
 
 **Upgrading from 0.1** · Reselect operations in Hermes and sign in again. The old browser settings and token cache are neither imported nor deleted.
 
+Run `node bin/doctor.mjs` to check settings and MCP discovery without contacting Microsoft.
+To run the developer tests, install test dependencies in a separate checkout. Use `npm.cmd` for `npm` in Windows PowerShell.
+
 ```sh
-npm run doctor
+npm ci --ignore-scripts --omit=optional
 npm test
 node tests/hermes.mjs
 ```
 
-Doctor checks local settings and actual MCP discovery without contacting Microsoft.
 The offline tests cover routes, permissions, denied calls, setup and mocked sign-in.
 CI uses isolated credential stores. Local tests skip native desktop keyrings on Unix.
 The optional [Windows](docs/hermes.md#repeat-the-canary-test) and [Unix](docs/install-unix.md#repeat-the-isolated-integration-checks) checks use a temporary agent and a loopback model.

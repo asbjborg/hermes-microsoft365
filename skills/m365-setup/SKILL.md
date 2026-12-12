@@ -80,10 +80,10 @@ Use the same OS account and Hermes profile as the gateway. Ask them to check the
 On headless Linux, configure the private key path before login. Never request the key, device code or screenshots.
 Give one step at a time. Never run these commands or capture their output for the user.
 
-- Use `npm run setup` from the plugin directory to choose live mode and the desired tools.
-- Use `npm run doctor` to check storage and permissions, then `npm run login` for primary.
-- To add lab, use `npm run login -- lab custom`, `npm run login -- lab profile` or `npm run login -- lab builtin`.
-- Use `npm run login -- lab` to renew lab, `node bin/account.mjs show lab` to inspect it or `npm run logout -- lab` to disconnect.
+- Use `node bin/setup.mjs` from the plugin directory to choose live mode and the desired tools.
+- Use `node bin/doctor.mjs` to check storage and permissions, then `node bin/account.mjs login` for primary.
+- To add lab, use `node bin/account.mjs login lab custom`, `node bin/account.mjs login lab profile` or `node bin/account.mjs login lab builtin`.
+- Use `node bin/account.mjs login lab` to renew lab, `node bin/account.mjs show lab` to inspect it or `node bin/account.mjs logout lab` to disconnect.
 - After confirmation, refresh setup_preview. Never infer successful service access from the saved account list.
 
 ## Desktop account controls
