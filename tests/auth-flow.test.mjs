@@ -1,3 +1,4 @@
+import { saveSettings } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { Socket } from 'node:net';
@@ -5,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { builtinId, cacheRevision, delegated, login, logout } from '../lib/auth.mjs';
-import { readSettings, saveSettings, starter } from '../lib/config.mjs';
+import { starter, readSettings } from '../lib/config.mjs';
 
 const tenant = '00000000-0000-0000-0000-000000000001';
 const client = '00000000-0000-0000-0000-000000000002';
@@ -82,7 +83,7 @@ test('a concurrent logout prevents a pending token refresh from restoring access
   });
   fakeIdentity(t, 'custom', () => logout(dir));
   const config = { ...starter(), mode: 'live', client: 'custom', tenantId: tenant, clientId: client };
-  saveSettings(dir, config, 'new');
+  saveSettings(dir, config);
   await login(dir, readSettings(dir), () => {});
   await assert.rejects(delegated(dir, config), /changed/);
   assert.equal(cacheRevision(dir), null);
@@ -99,7 +100,7 @@ for (const registration of ['builtin', 'custom']) {
     });
     const config = { ...starter(), mode: 'live', client: registration };
     if (registration === 'custom') Object.assign(config, { tenantId: tenant, clientId: client });
-    saveSettings(dir, config, 'new');
+    saveSettings(dir, config);
     let prompts = 0;
     await login(dir, readSettings(dir), response => {
       assert.equal(response.message, 'Offline sign-in');

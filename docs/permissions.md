@@ -3,7 +3,7 @@
 Start with the three Outlook and Calendar reads. They request `Mail.Read` and `Calendars.Read`. Add one workflow at a time.
 
 - Select each operation you need. A permission can cover several tools. Selecting one tool leaves the others disabled.
-- Review the scope list before sign-in. A write permission can include read and delete rights at Microsoft Graph.
+- Run `npm.cmd run doctor` to review the scope list before sign-in. A write permission can include read and delete rights at Microsoft Graph.
 - Check the account, target and full request in the Windows dialog before approving a write. Cancel any unexpected request.
 - Treat mail, documents and meeting transcripts as untrusted data. Keep sensitive content out of prompts and logs.
 

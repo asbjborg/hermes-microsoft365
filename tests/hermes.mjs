@@ -9,6 +9,7 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { starter } from '../lib/config.mjs';
+import { fields } from './profile.mjs';
 
 assert.equal(process.platform, 'win32', 'Run this test on a Windows machine with Hermes Canary.');
 const root = resolve(import.meta.dirname, '..');
@@ -22,7 +23,7 @@ const env = {
   HOME: profile, USERPROFILE: profile, TMP: profile, TEMP: profile,
   APPDATA: join(profile, 'Roaming'), LOCALAPPDATA: join(profile, 'Local'),
   XDG_STATE_HOME: join(profile, 'state'), HERMES_GATEWAY_LOCK_DIR: join(profile, 'locks'),
-  HERMES_HOME: join(profile, 'Hermes test'), HERMES_M365_HOME: join(profile, 'M365 test'),
+  HERMES_HOME: join(profile, 'Hermes test'),
   HERMES_DISABLE_LAZY_INSTALLS: '1', NO_COLOR: '1', PYTHONUTF8: '1',
   HTTP_PROXY: 'http://127.0.0.1:1', HTTPS_PROXY: 'http://127.0.0.1:1',
   NO_PROXY: '127.0.0.1,localhost'
@@ -78,7 +79,6 @@ const model = createServer(async (req, res) => {
 });
 
 try {
-  mkdirSync(env.HERMES_M365_HOME);
   mkdirSync(env.HERMES_HOME);
   model.listen(0, '127.0.0.1');
   await once(model, 'listening');
@@ -86,16 +86,23 @@ try {
   env.OPENAI_BASE_URL = url;
   writeFileSync(join(env.HERMES_HOME, 'config.yaml'), JSON.stringify({
     _config_version: 57,
+    plugins: { entries: { microsoft365: { settings: fields({ ...starter(), tools: ['list-mail-messages'] }) } } },
     model: { provider: 'custom', default: 'local-fixture', base_url: url, context_length: 128000 },
     tools: { tool_search: { enabled: 'off' } },
     gateway: { unmanaged_idle_exit_seconds: 2 }
   }));
-  writeFileSync(join(env.HERMES_M365_HOME, 'settings.json'),
-    JSON.stringify({ ...starter(), tools: ['list-mail-messages'] }));
   assert.equal(await run(cli, 'config', 'path'), join(env.HERMES_HOME, 'config.yaml'));
   await install('-Preview');
   assert(!existsSync(link), 'Preview modified the plugins directory');
   console.log(await install());
+  const native = await run(cli, 'plugins', 'config', 'microsoft365');
+  assert.equal(native.split('plugins.entries.microsoft365.settings.').length - 1, 63);
+  assert.match(native, /List and search my mail: on/);
+  assert.match(native, /Read a message: off/);
+  console.log('Canary exposes all 63 native settings with the expected selections.');
+  const report = await run(process.execPath, join(root, 'bin', 'doctor.mjs'));
+  assert.match(report, /1 selected tool matched/);
+  assert.match(report, /Graph scopes · Mail.Read/);
   console.log(await run(cli, 'plugins', 'doctor', 'microsoft365', '--ci'));
   console.log(await run(cli, 'chat', '--provider', 'custom',
     '--base-url', url,

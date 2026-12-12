@@ -11,9 +11,9 @@ Start with just the three starter operations. The app registration, administrato
 
 1. Ask the app owner for an approved [Entra registration](https://learn.microsoft.com/graph/auth-register-app-v2). For one organization, choose a single tenant.
 2. Enable [public client flows](https://learn.microsoft.com/entra/identity-platform/msal-client-applications) under Authentication for device sign-in.
-3. Review the [delegated Microsoft Graph permissions](permissions.md) against the setup preview. Request any required administrator consent through your normal process.
+3. Review the [delegated Microsoft Graph permissions](permissions.md) against the native switch descriptions. Request any required administrator consent through your normal process.
 4. Copy the **Directory (tenant) ID** and **Application (client) ID** from Overview. Both must be GUIDs.
-5. In setup, choose **Live account → My Entra public client**. Enter the two IDs and save preferences.
+5. In Hermes plugin settings, select `live` and `custom`. Enter both IDs and save.
 
 Do not create a client secret. This plugin uses the [device authorization flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code).
 It does not accept application credentials, pasted tokens or tenant-wide application permissions.
@@ -52,23 +52,24 @@ Check Drafts in Outlook. Remove the test draft manually. Leave send, invitations
 
 ## Storage and recovery
 
-The default plugin profile is `%USERPROFILE%\.hermes-microsoft365`. It is separate from the Hermes installation.
-Local agents running under one Windows account share it by default. To isolate them, set `HERMES_M365_HOME` to a private absolute path for both setup and Hermes.
-Use a directory outside your checkout and shared storage.
+Hermes stores the selections in `plugins.entries.microsoft365.settings` within the active agent's `config.yaml`.
+Only Hermes writes these settings. The bridge reads them for discovery and checks them again before each call.
+Hermes passes the active profile in `HERMES_HOME`. Without that variable, terminal commands use `hermes-canary.exe config path`.
+For another agent or stable Hermes, set `HERMES_HOME` in PowerShell to that agent's configuration directory before running account commands.
 
-- `settings.json` stores the chosen mode, public IDs and operation names.
+Each profile keeps its own session under `plugin-data\microsoft365`.
+
 - `msal.dpapi` contains the Microsoft library's token cache. [Windows DPAPI](https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata) protects it for the current Windows user.
 - Programs running under the same Windows identity can access that user's data. Protect the checkout, profile, model provider and desktop session.
 - The bridge gives the pinned child process a short-lived access token through [Softeria's token interface](https://github.com/Softeria/ms-365-mcp-server#3-bring-your-own-token-byot).
   It renews access through MSAL. It never gives the refresh token to Softeria.
-- The setup page listens on a random loopback port. Keep the terminal link private. The server closes after 30 minutes of inactivity.
 
 | Symptom | Action |
 | --- | --- |
 | Dependencies missing or unexpected version | Run `npm.cmd ci --ignore-scripts --omit=optional` and `npm.cmd run doctor`. |
-| Setup link expired or did not open | Run `npm.cmd run setup -- --no-open`. Open the complete new URL locally. |
-| Settings unreadable | Open **Diagnostics → Reset to demo** and save. Setup preserves a copy of the damaged file. |
-| Settings changed in another window | Reload the page before editing again. Restart Hermes after saving. |
+| Settings missing | Check the selected agent and the enabled plugin. Use `hermes-canary.exe plugins config microsoft365` to inspect native settings. |
+| Invalid settings | Check the two ID fields for custom sign-in. Verify that Hermes can load the agent configuration. |
+| Preferences changed | Restart Hermes and open a new chat. |
 | Profile busy | Retry after other operations finish. If a crash left `update.lock`, close all plugin processes before removing that file. |
 | Sign-in blocked | Check the selected app, public client flow, admin consent and Conditional Access. Do not weaken tenant policy. |
 | Grant differs from the preview | Review existing consent. Retry with a dedicated public client limited to the required Graph permissions. |
@@ -77,7 +78,7 @@ Use a directory outside your checkout and shared storage.
 | Graph 412 or uncertain write outcome | Read the target again. Review the new ETag and contents before any retry. |
 | Missing tools | Follow the [Hermes profile checks](hermes.md#diagnose-missing-tools). |
 
-**Return to offline mode** in Diagnostics. Save the demo starter and restart Hermes.
+Set **Connection** to `demo` in Hermes plugin settings. Save and restart Hermes.
 Switching modes keeps the local session. Run `npm.cmd run logout` to remove it. Only Microsoft or the tenant administrator can revoke consent.
 
 ## Verification
@@ -86,11 +87,6 @@ Run `npm.cmd test` for the installed server and mock Graph tests. Windows also e
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 
 Use `node tests/hermes.mjs` with [Hermes Desktop Canary](hermes.md#repeat-the-canary-test) to exercise the agent with a loopback model.
-For the optional browser checks, make Playwright available on `NODE_PATH` and run these commands with Edge installed.
-
-```powershell
-$env:M365_TEST_BROWSER = 'msedge'
-node --test tests/ui.browser.mjs
-```
+The test also reads the native form through the Canary CLI and checks all 63 fields.
 
 These checks cannot establish access in your tenant. Verify the Desktop window, consent and real service responses with the live checks above.

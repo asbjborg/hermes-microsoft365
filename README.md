@@ -1,6 +1,6 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 0.1.0 · Windows preview** · Start with a fictional inbox and calendar. Connect a Microsoft work or school account when you are ready.
+**Version 0.2.0 · Windows preview** · Start with a fictional inbox and calendar. Connect a Microsoft work or school account when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
 The starter enables three reads. Live writes require approval in a separate Windows dialog.
@@ -12,16 +12,12 @@ Use Node.js 24 or newer. Open PowerShell in this checkout. A fresh installation 
 ```powershell
 npm.cmd ci --ignore-scripts --omit=optional
 npm.cmd run demo
-npm.cmd run setup
 ```
 
 The offline demo uses the real MCP server with a local Graph simulator. It always starts with temporary preferences.
 Expect a decision about the Harbor cover before a 09:30 UTC design review.
 
-**Try a sample briefing** runs the same check in the setup page. Choose **Starter → Offline demo → Save preferences**.
-Press **Ctrl+C** in PowerShell to stop setup. Use `npm.cmd run demo -- --approval` to try the Windows review dialog with a fictional draft.
-
-![Local setup with operation selection and Graph permission preview](docs/setup.png)
+Use `npm.cmd run demo -- --approval` to try the Windows review dialog with a fictional draft.
 
 ## Install in Hermes Desktop Canary
 
@@ -33,7 +29,14 @@ Use the local Windows agent. Review the paths in the preview before enabling the
 ```
 
 The installer links this checkout to the selected Hermes profile. Keep the directory in place.
-Restart Hermes Desktop. Try this in a new chat.
+Restart Hermes Desktop. Open **Settings → Plugins → Microsoft 365** or use the gear on its plugin row.
+
+- Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
+- Each operation shows its Graph permission. Enable only the operations you need. Turn every switch off to expose zero tools.
+- Save your changes. Restart Hermes to reload the tool list. The previous session refuses calls after a change.
+- Run `npm.cmd run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
+
+Try this in a new chat.
 
 > Load microsoft365:m365-briefing. Read my two latest messages and today's calendar with m365. What needs a decision first? Keep it read-only.
 
@@ -42,13 +45,12 @@ See [Windows installation, verification and removal](docs/hermes.md) for profile
 
 ## Connect a real account
 
-1. Run `npm.cmd run setup`. Keep **Starter** and choose **Live account**.
-2. Select **Softeria’s built-in app** or enter the two IDs for [your Entra public client](docs/sign-in.md).
-3. Review `Mail.Read` and `Calendars.Read`. Save preferences. Stop setup with **Ctrl+C**.
+1. In the plugin settings, set **Connection** to `live`. Keep the three default reads.
+2. Use `builtin` for Softeria's app. For `custom`, enter the two IDs for [your Entra public client](docs/sign-in.md).
+3. Save your changes. Check for `Mail.Read` and `Calendars.Read` with `npm.cmd run doctor`.
 4. Run `npm.cmd run login` in your interactive terminal. Follow Microsoft's device sign-in instructions. Keep the code private.
 5. Restart Hermes. Ask for the subjects of two recent messages and today's meeting times. Compare them with Outlook.
 
-Use **Show technical details** to inspect tool names and scopes. Open any permission to see which choices require it.
 Add one service at a time. Sign in again after changing the client or scope list. Restart Hermes after changing saved preferences.
 
 [Sign-in, live checks and recovery](docs/sign-in.md) · [Graph permissions and limits](docs/permissions.md)
@@ -82,7 +84,10 @@ Load them in Hermes with the `microsoft365:` prefix.
 This independent [portable Hermes plugin](https://hermesagent.com/docs/developer-guide/plugins#portable-agent-plugins-v1-packages) uses [Softeria's Microsoft 365 MCP server 0.204.1](https://www.npmjs.com/package/@softeria/ms-365-mcp-server/v/0.204.1).
 It starts the pinned server over stdio with a tool allowlist and delegated scopes. It checks discovery and filters each call.
 [Microsoft's MSAL Node library](https://learn.microsoft.com/entra/msal/javascript/node/acquire-token-requests) handles delegated sign-in and renewal.
-The local setup page runs separately from Desktop.
+Hermes renders the [native settings form](https://hermesagent.com/docs/developer-guide/plugins#settings-form-in-the-desktop) from `plugin.json`.
+The optional `npm.cmd run setup` command opens the same settings in Canary's terminal editor.
+
+**Upgrading from 0.1** · Reselect operations in Hermes and sign in again. The old browser settings and token cache are neither imported nor deleted.
 
 ```powershell
 npm.cmd run doctor
@@ -93,6 +98,5 @@ node tests/hermes.mjs
 Doctor checks local settings and actual MCP discovery without contacting Microsoft.
 The offline tests cover the tool routes, permissions, denied calls, setup, mocked sign-in and Windows token protection.
 The optional [Canary test](docs/hermes.md#repeat-the-canary-test) runs a temporary agent with a loopback model.
-The [Edge tests](tests/ui.browser.mjs) require Playwright separately. See [verification details](docs/sign-in.md#verification).
 
 Real consent, account access, the Desktop window and live mutations need separate interactive checks.

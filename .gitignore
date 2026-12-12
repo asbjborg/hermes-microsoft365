@@ -1,7 +1,7 @@
 node_modules/
 msal.dpapi*
-settings.json*
-settings.invalid-*.json
+config.yaml
+plugin-data/
 update.lock
 .env*
 *.log

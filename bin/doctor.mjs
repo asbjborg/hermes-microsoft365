@@ -10,8 +10,10 @@ try {
   }
   const { config } = readSettings(dir);
   const check = await bridge(dir);
-  console.log('[ok] MCP · ' + check.tools.length + ' selected tools matched Softeria discovery');
-  console.log('Graph scopes · ' + scopes(config).join(', '));
+  const count = check.tools.length;
+  console.log(count ? '[ok] MCP · ' + count + ' selected tool' + (count === 1 ? '' : 's') + ' matched Softeria discovery'
+    : '[ok] MCP · No tools enabled. Softeria stayed offline.');
+  console.log('Graph scopes · ' + (count ? scopes(config).join(', ') : 'None'));
   console.log('No request sent to Microsoft.');
   await check.close();
 } catch (error) {

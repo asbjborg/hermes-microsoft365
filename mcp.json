@@ -4,10 +4,9 @@
     "m365": {
       "type": "stdio",
       "command": "node",
-      "args": ["${PLUGIN_ROOT}/bin/server.mjs"],
-      "env": {
-        "HERMES_M365_HOME": "${HERMES_M365_HOME}"
-      }
+      "args": [
+        "${PLUGIN_ROOT}/bin/server.mjs"
+      ]
     }
   }
 }

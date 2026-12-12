@@ -1,6 +1,6 @@
 # Hermes Desktop on Windows
 
-Use the local agent on the same Windows account as setup. A remote agent needs its own installation and account.
+Use the local agent on the same Windows account as sign-in. A remote agent needs its own installation and account.
 The [Windows guide](https://hermesagent.com/docs/user-guide/windows-native) covers the signed Desktop package for Windows 11 22H2 or later.
 [Canary](https://hermesagent.com/docs/getting-started/updating) uses the `hermes-canary.exe` CLI alias.
 
@@ -16,7 +16,7 @@ npm.cmd ci --ignore-scripts --omit=optional
 .\scripts\install-hermes.ps1
 ```
 
-For stable Hermes, add `-HermesCommand hermes.exe` to both installer commands. Check support for portable plugins in that build first.
+For stable Hermes, set `HERMES_HOME` to its agent directory and add `-HermesCommand hermes.exe` to both installer commands. Check support for portable plugins in that build first.
 The preview runs Hermes validation without linking or enabling the plugin. Hermes can initialize its own cache.
 
 The installer creates a directory junction at `plugins\microsoft365` under the profile reported by the CLI.
@@ -51,14 +51,14 @@ npm.cmd run demo
 - A direct `mcp_servers.m365` entry takes precedence. A second plugin with the same server name also causes a conflict.
   Resolve the conflict before using the tools. Avoid adding another server manually.
 - Check the agent's tool settings if the plugin is enabled but the tools remain hidden.
-  Hermes can further restrict the tools selected during setup.
-- Restart Desktop after changing the selection. Check that the account and CLI use the same `HERMES_M365_HOME` if you override it.
+  Hermes can further restrict the tools selected in plugin settings.
+- Restart Desktop after changing the selection. Check that the account and CLI use the same `HERMES_HOME` if you override it.
 
 ## Repeat the Canary test
 
 Run `node tests/hermes.mjs` after installing the dependencies. Allow about two minutes.
 The test uses temporary homes for Hermes and Microsoft 365. It uses separate gateway locks, a loopback model and synthetic mail.
-It checks the preview, installation, plugin discovery, all three skills, one selected tool and removal.
+It checks the preview, installation, plugin discovery, native settings, all three skills, one selected tool and removal.
 Tool Search stays off in this test so it can inspect the exact list that reaches the model.
 This tests the Canary CLI and gateway. The Desktop window and interactive sign-in still need a user check.
 

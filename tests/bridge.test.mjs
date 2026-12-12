@@ -1,3 +1,4 @@
+import { saveSettings } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -5,7 +6,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { connect } from '../lib/upstream.mjs';
 import { demo, script } from '../lib/demo.mjs';
-import { readSettings, saveSettings, starter, catalog } from '../lib/config.mjs';
+import { starter, catalog } from '../lib/config.mjs';
 import { cleanResult } from '../lib/policy.mjs';
 import { execute } from '../lib/bridge.mjs';
 
@@ -18,10 +19,10 @@ async function server(t, config) {
     assert.ok(dir.startsWith(prefix) && dir.length === prefix.length + 6);
     rmSync(dir, { recursive: true, maxRetries: 3 });
   });
-  saveSettings(dir, config, 'new');
+  saveSettings(dir, config);
   writeFileSync(join(dir, '.env'), 'MS365_MCP_GRAPH_BASE_URL=http://127.0.0.1:1');
   client = await connect(script, [], {
-    HERMES_M365_HOME: dir, MS365_MCP_EXTRA_SCOPES: 'Mail.Send',
+    HERMES_HOME: dir, MS365_MCP_EXTRA_SCOPES: 'Mail.Send',
     MS365_MCP_GRAPH_BASE_URL: 'http://127.0.0.1:1', MS365_MCP_OAUTH_TOKEN: 'synthetic',
     ENABLED_TOOLS: '.*', MS365_MCP_REQUIRE_CONFIRM: 'false'
   }, dir);
@@ -56,7 +57,7 @@ test('selection controls discovery and calls even with hostile ambient variables
   assert.match(write.content[0].text, /No changes/);
   const forced = await client.callTool({ name: 'send-mail', arguments: { body: {}, confirm: true } });
   assert.match(forced.content[0].text, /disabled/);
-  saveSettings(dir, starter(), readSettings(dir).revision);
+  saveSettings(dir, starter());
   const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
   assert.match(stale.content[0].text, /Restart Hermes/);
 });

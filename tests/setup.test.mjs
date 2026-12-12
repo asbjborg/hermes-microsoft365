@@ -4,8 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { checkGrant, identity } from '../lib/auth.mjs';
-import { readSettings, saveSettings, starter, updateProfile, validate } from '../lib/config.mjs';
-import { setup } from '../lib/setup.mjs';
+import { catalog, readSettings, starter, updateProfile, validate } from '../lib/config.mjs';
+import manifest from '../plugin.json' with { type: 'json' };
+import { saveSettings } from './profile.mjs';
+import { bridge } from '../lib/bridge.mjs';
 import { getDefaultClientId } from '@softeria/ms-365-mcp-server/dist/cloud-config.js';
 
 function directory(t) {
@@ -18,55 +20,58 @@ function directory(t) {
   return dir;
 }
 
-test('setup serves local resources and blocks foreign saves, bad revisions and bad data', async t => {
+test('native switches match all catalog defaults, permissions and labels', t => {
   const dir = directory(t);
-  const local = await setup(dir);
-  t.after(() => local.close());
-  const { origin, hash } = new URL(local.url);
-  const session = { 'X-M365-Setup': hash.slice(1) };
-  const page = await fetch(origin);
-  assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'none'/);
-  assert.match(await page.text(), /Choose what Hermes can do/);
-  const url = origin + '/api/state';
-  assert.equal((await fetch(url)).status, 403);
-  const info = await (await fetch(url, { headers: session })).json();
-  assert.deepEqual(info.config, starter());
-  assert.equal(info.revision, 'new');
-  const config = { ...starter(), tools: ['get-schedule'], mode: 'live' };
-  const save = (data, source, headers) => fetch(origin + '/api/save', { method: 'POST',
-    headers: { Origin: source, 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data) });
-  const body = { config, revision: info.revision };
-  assert.equal((await save(body, 'https://example.invalid', session)).status, 403);
-  assert.equal((await save(body, origin, {})).status, 403);
-  assert.equal((await save({ ...body, config: { ...config, tools: ['graph-batch'] } }, origin, session)).status, 400);
-  assert.equal(readdirSync(dir).length, 0);
-  assert.equal((await save(body, origin, session)).status, 200);
-  assert.equal((await save(body, origin, session)).status, 400);
-  assert.deepEqual(readSettings(dir).config, config);
-  assert.deepEqual(readdirSync(dir), ['settings.json']);
+  const schema = manifest.extensions['com.nousresearch.hermes'].config_schema;
+  assert.equal(Object.keys(schema).length, catalog.length + 4);
+  for (const entry of catalog) {
+    const field = schema[entry.name];
+    assert.equal(field.type, 'boolean');
+    assert.equal(field.default, entry.starter);
+    assert.ok(field.label.includes(entry.service));
+    assert.ok(field.description.includes(entry.scopes.join(', ')));
+    if (entry.risk !== 'read') assert.match(field.description, /approval/);
+  }
+  assert.deepEqual(readSettings(dir).config, starter());
+  assert.deepEqual(readdirSync(dir), []);
 });
 
-test('damaged preferences stop the server but setup can back them up and restore the starter', async t => {
+test('native profile changes are isolated, sparse and independent of unrelated settings', t => {
   const dir = directory(t);
-  writeFileSync(join(dir, 'settings.json'), '{invalid');
-  assert.throws(() => readSettings(dir), /Invalid settings/);
-  const local = await setup(dir);
-  t.after(() => local.close());
-  const { origin, hash } = new URL(local.url);
-  const headers = { 'X-M365-Setup': hash.slice(1), Origin: origin, 'Content-Type': 'application/json' };
-  const { config, revision, diagnostics } = await (await fetch(origin + '/api/state', { headers })).json();
-  assert.ok(diagnostics.some(check => check.status === 'error'));
-  assert.deepEqual(config, starter());
-  const result = await fetch(origin + '/api/save', { method: 'POST', headers, body: JSON.stringify({ config, revision }) });
-  assert.equal(result.status, 200);
-  assert.deepEqual(readSettings(dir).config, starter());
-  assert.equal(readdirSync(dir).filter(name => name.startsWith('settings.invalid-')).length, 1);
+  const other = directory(t);
+  const config = join(dir, 'config.yaml');
+  const yaml = 'plugins:\n  entries:\n    microsoft365:\n      settings:\n        get-mail-message: false\n        create-draft-email: true\n';
+  writeFileSync(config, yaml);
+  const result = readSettings(dir);
+  assert.deepEqual(result.config.tools, ['list-mail-messages', 'create-draft-email', 'get-calendar-view']);
+  assert.deepEqual(readSettings(other).config, starter());
+  writeFileSync(config, yaml + 'unrelated: 1\n');
+  assert.equal(readSettings(dir).revision, result.revision);
+  writeFileSync(config, yaml.replace('false', 'true'));
+  assert.notEqual(readSettings(dir).revision, result.revision);
+});
+
+test('invalid Hermes settings fail closed without quoting profile content', t => {
+  const dir = directory(t);
+  for (const settings of ['{send-mail: "false"}', '{graph-batch: true}', '{client: custom}', '[]', 'invalid', '[private-value']) {
+    writeFileSync(join(dir, 'config.yaml'), 'plugins:\n  entries:\n    microsoft365:\n      settings: ' + settings);
+    assert.throws(() => readSettings(dir), error => !error.message.includes('private-value'));
+  }
+});
+
+test('turning every tool off exposes no operations', async t => {
+  const dir = directory(t);
+  saveSettings(dir, { ...starter(), tools: [] });
+  const session = await bridge(dir);
+  assert.deepEqual(session.tools, []);
+  await assert.rejects(session.call(), /disabled/);
+  await session.close();
 });
 
 test('configuration is a closed contract, with no arbitrary scopes or client secrets', () => {
   const config = starter();
   for (const bad of [{ client: 'custom' }, { tenantId: 'other' }, { clientSecret: 'invalid' },
-    { tools: [] }, { tools: ['.*'] }, { tools: [...config.tools, ...config.tools] },
+    { tools: ['.*'] }, { tools: [...config.tools, ...config.tools] },
     { scope: 'Mail.Send' }, { mode: 'auto' }, { tools: ['login'] }]) {
     assert.throws(() => validate({ ...config, ...bad }));
   }
@@ -75,10 +80,9 @@ test('configuration is a closed contract, with no arbitrary scopes or client sec
 
 test('concurrent changes are refused and the profile lock is released on error', t => {
   const dir = directory(t);
-  assert.throws(() => updateProfile(dir, () => saveSettings(dir, starter(), 'new')), /busy/);
+  assert.throws(() => updateProfile(dir, () => updateProfile(dir, assert.fail)), /busy/);
   assert.deepEqual(readdirSync(dir), []);
-  saveSettings(dir, starter(), 'new');
-  assert.deepEqual(readdirSync(dir), ['settings.json']);
+  assert.equal(updateProfile(dir, () => 'ok'), 'ok');
 });
 
 test('reject missing and extra Graph grants and a mismatched tenant', () => {

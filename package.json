@@ -1,6 +1,6 @@
 {
   "name": "hermes-microsoft365",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "A delegated Microsoft 365 integration for Hermes Agent",
   "type": "module",
@@ -8,7 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
-    "setup": "node bin/setup.mjs",
+    "setup": "hermes-canary.exe plugins config microsoft365",
     "demo": "node bin/demo.mjs",
     "login": "node bin/account.mjs login",
     "logout": "node bin/account.mjs logout",
@@ -21,6 +21,6 @@
     "@modelcontextprotocol/client": "2.5.0",
     "@modelcontextprotocol/server": "2.5.0",
     "@softeria/ms-365-mcp-server": "0.204.1",
-    "open": "11.0.0"
+    "js-yaml": "4.3.3"
   }
 }
