@@ -33,7 +33,7 @@ Restart Hermes Desktop. Open **Settings → Plugins → Microsoft 365** or use t
 
 - Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
 - Each operation shows its Graph permission. Enable only the operations you need. Turn every switch off to expose zero tools.
-- Save your changes. Restart Hermes to reload the tool list. The previous session refuses calls after a change.
+- Save your changes. Restart Hermes to reload the tool list. The previous session refuses Graph calls after a change.
 - Run `npm.cmd run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
 
 Try this in a new chat.
@@ -42,6 +42,17 @@ Try this in a new chat.
 
 Expect **Demo** and a fictional Harbor request. The model may phrase its answer differently. A hosted Hermes model can still need network access.
 See [Windows installation, verification and removal](docs/hermes.md) for profile selection, name conflicts and troubleshooting.
+
+## Get setup help in chat
+
+Type `/m365` and select **m365-setup**. You can also use the full command.
+
+> /microsoft365:m365-setup What delegated permissions do my saved switches request? Which switches would I need for Teams transcripts?
+
+The local `setup-preview` tool reads the current agent's saved selection, even before sign-in.
+It returns switch details, mode, client type and combined permissions to the chat model. It omits IDs and credentials.
+It cannot change settings, contact Microsoft or verify consent. Leave at least one operation enabled to use the preview.
+With the defaults, expect three reads and two permissions, `Calendars.Read` and `Mail.Read`.
 
 ## Connect a real account
 
@@ -67,7 +78,7 @@ Add one service at a time. Sign in again after changing the client or scope list
 | OneDrive | Locate the project brief and give me its web link. |
 | SharePoint | Find a site, browse its lists and show the fields on one item. |
 
-The included skills are [m365-briefing](skills/m365-briefing/SKILL.md), [m365-meeting](skills/m365-meeting/SKILL.md) and [m365-follow-up](skills/m365-follow-up/SKILL.md).
+The included skills are [m365-setup](skills/m365-setup/SKILL.md), [m365-briefing](skills/m365-briefing/SKILL.md), [m365-meeting](skills/m365-meeting/SKILL.md) and [m365-follow-up](skills/m365-follow-up/SKILL.md).
 Load them in Hermes with the `microsoft365:` prefix.
 
 ## Limits and safety

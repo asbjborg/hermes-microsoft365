@@ -40,7 +40,7 @@ test('selection controls discovery and calls even with hostile ambient variables
   const config = { ...starter(), tools: ['list-mail-messages', 'send-mail'] };
   const { dir, client } = await server(t, config);
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), config.tools);
+  assert.deepEqual(tools.map(tool => tool.name).sort(), [...config.tools, 'setup-preview'].sort());
   const valid = await client.callTool({ name: 'list-mail-messages', arguments: { top: 1 } });
   assert.equal(JSON.parse(valid.content[0].text).value.length, 1);
   assert.match(valid.content[1].text, /DEMO/);
@@ -66,7 +66,7 @@ test('all reads visible with no writes, cross-service demo and traversal protect
   const reads = catalog.filter(t => t.risk === 'read').map(t => t.name);
   const { client } = await server(t, { ...starter(), tools: reads });
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map(tool => tool.name).sort(), reads.sort());
+  assert.deepEqual(tools.map(tool => tool.name).sort(), [...reads, 'setup-preview'].sort());
   for (const tool of tools) {
     assert.doesNotMatch(JSON.stringify(tool.inputSchema), /"\$ref"|fetchAllPages/);
     assert.ok(tool.annotations.readOnlyHint);
@@ -101,9 +101,38 @@ test('all reads visible with no writes, cross-service demo and traversal protect
 
 test('live discovery without a session never falls back to ambient credentials', async t => {
   const { client } = await server(t, { ...starter(), mode: 'live' });
-  assert.equal((await client.listTools()).tools.length, 3);
+  assert.equal((await client.listTools()).tools.length, 4);
   const result = await client.callTool({ name: 'list-mail-messages', arguments: {} });
   assert.match(result.content[0].text, /npm run login/);
+});
+
+test('local setup previews saved scopes before login without exposing IDs or enabling operations', async t => {
+  const config = { ...starter(), mode: 'live', client: 'custom',
+    clientId: '11111111-1111-1111-1111-111111111111', tenantId: '22222222-2222-2222-2222-222222222222' };
+  const { dir, client } = await server(t, config);
+  const preview = args => client.callTool({ name: 'setup-preview', arguments: args });
+  const result = await preview({ service: 'Teams' });
+  const report = JSON.parse(result.content[0].text);
+  assert.deepEqual(report.requestedDelegatedScopes, ['Calendars.Read', 'Mail.Read']);
+  assert.deepEqual(report.selected.map(entry => entry.name), config.tools);
+  assert.ok(report.availableToEnable.some(entry => entry.name === 'list-channel-messages'));
+  assert.ok(report.availableToEnable.every(entry => entry.service === 'Teams'));
+  assert.doesNotMatch(JSON.stringify(result), /11111111|22222222|synthetic/);
+  for (const args of [{ service: 'Other' }, { tools: ['send-mail'] }, { path: '..' }]) {
+    assert.equal((await preview(args)).isError, true);
+  }
+  saveSettings(dir, { ...config, tools: [...config.tools, 'create-draft-email'] });
+  assert.deepEqual(JSON.parse((await preview({})).content[0].text).requestedDelegatedScopes,
+    ['Calendars.Read', 'Mail.ReadWrite']);
+  assert.equal((await client.callTool({ name: 'create-draft-email', arguments: {} })).isError, true);
+  saveSettings(dir, { ...config, tools: [] });
+  assert.equal((await preview({})).isError, true);
+});
+
+test('no local or Graph tools when all switches are off', async t => {
+  const { client } = await server(t, { ...starter(), tools: [] });
+  assert.deepEqual((await client.listTools()).tools, []);
+  assert.equal((await client.callTool({ name: 'setup-preview', arguments: {} })).isError, true);
 });
 
 test('cancellation, forged approvals and stale settings stop requests before dispatch', async () => {

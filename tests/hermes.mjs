@@ -39,29 +39,35 @@ const install = (...args) => run('powershell.exe', '-NoProfile', '-File',
   join(root, 'scripts', 'install-hermes.ps1'), ...args);
 
 let discovered = [];
-let result = '', skillsLoaded = false;
+let result = '', preview = '', skillsLoaded = false;
 const model = createServer(async (req, res) => {
   if (req.url !== '/v1/chat/completions') return res.writeHead(404).end();
   const chunks = [];
   for await (const chunk of req) chunks.push(chunk);
   const body = JSON.parse(Buffer.concat(chunks).toString());
-  const toolReply = body.messages.find(message => message.role === 'tool');
+  const replies = body.messages.filter(message => message.role === 'tool');
   const message = { role: 'assistant' };
   if (!Array.isArray(body.tools)) {
     message.content = 'No tools exposed.';
-  } else if (toolReply) {
-    result = JSON.stringify(toolReply.content);
+  } else if (replies.length === 2) {
+    result = JSON.stringify(replies[1].content);
     message.content = 'Fixture received.';
-  } else {
-    const prompt = JSON.stringify(body.messages);
-    skillsLoaded = ['Morning briefing', 'Meeting brief', 'Follow up on a request'].every(title => prompt.includes(title));
-    discovered = body.tools.map(tool => tool.function.name).filter(name => name.startsWith('mcp__m365__'));
+  } else if (replies.length === 1) {
+    preview = JSON.stringify(replies[0].content);
     message.tool_calls = [{
       id: 'call_demo', type: 'function',
       function: { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
     }];
+  } else {
+    const prompt = JSON.stringify(body.messages);
+    skillsLoaded = ['Microsoft 365 setup', 'Morning briefing', 'Meeting brief', 'Follow up on a request'].every(title => prompt.includes(title));
+    discovered = body.tools.map(tool => tool.function.name).filter(name => name.startsWith('mcp__m365__'));
+    message.tool_calls = [{
+      id: 'call_setup', type: 'function',
+      function: { name: 'mcp__m365__setup_preview', arguments: '{}' }
+    }];
   }
-  const finish = toolReply ? 'stop' : 'tool_calls';
+  const finish = message.tool_calls ? 'tool_calls' : 'stop';
   const metadata = { id: 'local', created: 1, model: body.model };
   if (body.stream) {
     if (message.tool_calls) message.tool_calls[0].index = 0;
@@ -107,13 +113,15 @@ try {
   console.log(await run(cli, 'chat', '--provider', 'custom',
     '--base-url', url,
     '--model', 'local-fixture', '--api-key', 'fixture', '--max-turns', '3',
-    '--toolsets', 'm365', '--skills', 'microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up',
-    '--query', 'Read my demo inbox.'));
-  assert.deepEqual(discovered, ['mcp__m365__list_mail_messages']);
+    '--toolsets', 'm365', '--skills', 'microsoft365:m365-setup,microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up',
+    '--query', 'Preview permissions, then read my demo inbox.'));
+  assert.deepEqual(discovered.sort(), ['mcp__m365__list_mail_messages', 'mcp__m365__setup_preview']);
+  assert.match(preview, /requestedDelegatedScopes/);
+  assert.match(preview, /Mail.Read/);
   assert.match(result, /DEMO/);
   assert.match(result, /Harbor/);
-  assert(skillsLoaded, 'Hermes did not load all three skills.');
-  console.log('Canary loaded all three skills, discovered one selected tool and read the synthetic inbox.');
+  assert(skillsLoaded, 'Hermes did not load all four skills.');
+  console.log('Canary loaded all four skills, previewed permissions and read the synthetic inbox.');
 } finally {
   model.close();
   // Wait for this test's gateway to release its files before removing the Windows profile.
