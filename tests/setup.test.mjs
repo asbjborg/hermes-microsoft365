@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { checkGrant, identity } from '../lib/auth.mjs';
-import { catalog, readSettings, starter, updateProfile, validate } from '../lib/config.mjs';
+import { catalog, readSettings, scopes, starter, updateProfile, validate } from '../lib/config.mjs';
 import manifest from '../plugin.json' with { type: 'json' };
 import { saveSettings } from './profile.mjs';
 import { bridge } from '../lib/bridge.mjs';
@@ -23,7 +23,7 @@ function directory(t) {
 test('native switches match all catalog defaults, permissions and labels', t => {
   const dir = directory(t);
   const schema = manifest.extensions['com.nousresearch.hermes'].config_schema;
-  assert.equal(Object.keys(schema).length, catalog.length + 4);
+  assert.equal(Object.keys(schema).length, catalog.length + 5);
   for (const entry of catalog) {
     const field = schema[entry.name];
     assert.equal(field.type, 'boolean');
@@ -34,6 +34,33 @@ test('native switches match all catalog defaults, permissions and labels', t => 
   }
   assert.deepEqual(readSettings(dir).config, starter());
   assert.deepEqual(readdirSync(dir), []);
+});
+
+test('presets override manual picks without losing them or carrying writes into read-only mode', t => {
+  const dir = directory(t);
+  const schema = manifest.extensions['com.nousresearch.hermes'].config_schema;
+  assert.equal(schema.selection.default, 'Manual');
+  const select = selection => {
+    saveSettings(dir, { ...starter(), tools: ['delete-mail-message'], selection });
+    return readSettings(dir);
+  };
+  const reads = catalog.filter(entry => entry.risk === 'read').map(entry => entry.name);
+  assert.equal(reads.length, 42);
+  assert.equal(catalog.length, 59);
+  const choices = {
+    Manual: ['delete-mail-message'], Starter: starter().tools, 'All reads': reads,
+    'All 59 (send + delete)': catalog.map(entry => entry.name), None: []
+  };
+  assert.deepEqual(schema.selection.choices, Object.keys(choices));
+  for (const [selection, expected] of Object.entries(choices)) {
+    const saved = select(selection);
+    assert.deepEqual(saved.config.tools, expected);
+    assert.equal(saved.selection, selection);
+    assert.deepEqual(readSettings(dir), saved);
+  }
+  assert.equal(scopes(select('All reads').config).length, 12);
+  assert.deepEqual(scopes(select('None').config), []);
+  assert.throws(() => select('all'), /Invalid tool selection/);
 });
 
 test('native profile changes are isolated, sparse and independent of unrelated settings', t => {
