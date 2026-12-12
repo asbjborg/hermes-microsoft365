@@ -8,7 +8,9 @@ Share the plugin version and synthetic steps. Never include a profile, token, de
 
 - The local plugin reads the agent's Microsoft 365 settings. It stores tokens in Windows user-protected files under the agent profile.
   [Account storage and recovery](docs/sign-in.md#storage-and-recovery) describes the files and removal steps.
-- Alias names appear in local filenames, tool schemas, model requests and chat. Choose neutral labels. Windows shows identities and approval details locally.
+- Alias names appear in local filenames, tool schemas, model requests and chat. Choose neutral labels. Hermes renders account identities, app IDs and approval details on MCP forms. Use only a trusted interactive client.
+  Forms can appear on the current chat surface. Chat previews and content may be retained by the client and model provider.
+  Device codes stay outside MCP on a one-use loopback page. Never share them.
 - Microsoft handles interactive consent. Live operations send requests to Microsoft Graph through the installed Softeria process.
   Only the access token goes to that process. The plugin has no hosted account service.
 - Hermes and its model provider can receive tool inputs and results, including messages, attachments, transcripts and addresses.

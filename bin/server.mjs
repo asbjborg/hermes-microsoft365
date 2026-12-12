@@ -2,16 +2,19 @@ import { Server } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
+import { approvalGate } from '../lib/approval.mjs';
 import { bridge } from '../lib/bridge.mjs';
 import { setupPreview, setupTool } from '../lib/setup.mjs';
-import { accountTool, desktop, manageAccount } from '../lib/account.mjs';
+import { accountTool, accountCards, signInWindow } from '../lib/account.mjs';
 import { aliases, cacheName, cacheRevision, storage } from '../lib/auth.mjs';
 import { profile, readSetup, SetupError, version } from '../lib/config.mjs';
 
 async function main() {
   const dir = profile();
-  const server = new Server({ name: 'hermes-microsoft365', version }, { capabilities: { tools: { listChanged: true } } });
+  const server = new Server({ name: 'hermes-microsoft365', version }, { inputRequired: { roundTimeoutMs: 360000 }, capabilities: { tools: { listChanged: true } } });
   const lifetime = new AbortController();
+  const example = approvalGate();
+  const manageAccount = accountCards(dir, signInWindow);
   let current;
   let pending = Promise.resolve();
   let busy = false;
@@ -76,16 +79,28 @@ async function main() {
           throw new SetupError(current.connection === null ? 'Setup only. Save valid custom IDs.' :
             'Operation disabled. Review Tool selection in Hermes.');
         }
-        if (name === setupTool.name) return setupPreview(dir, args);
+        if (name === setupTool.name) {
+          if (args && args.approvalExample === true && Object.keys(args).length === 1) {
+            const result = example({ name: 'example', service: 'Offline demo', label: 'Save a draft (simulation)', risk: 'write' },
+              { body: { subject: 'Harbor review', toRecipients: [], body: { contentType: 'Text', content: 'Please use the blue cover.' } } },
+              'demo', signal, { mcpReq: ctx.mcpReq, revision: current.key });
+            if (result !== true) {
+              if (!result.content) return result;
+              return { content: [{ type: 'text', text: 'Example preview · Harbor review · Please use the blue cover. Nothing was saved or sent.' }] };
+            }
+            return { content: [{ type: 'text', text: 'Example approved. Nothing was saved or sent.' }] };
+          }
+          return setupPreview(dir, args);
+        }
         if (name === accountTool.name) {
           busy = true;
           try {
-            return await manageAccount(dir, args, signal, desktop);
+            return await manageAccount(args, signal, ctx.mcpReq);
           } finally {
             busy = false;
           }
         }
-        return current.connection.call(request.params, signal);
+        return current.connection.call(request.params, signal, ctx.mcpReq);
       });
     } catch (error) {
       const text = error instanceof SetupError ? error.message :

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.9.1 · Native reviews
+
+- Review writes and account changes on Hermes MCP forms. Unsupported clients cannot approve a write.
+- Read long requests in chat before opening a fresh one-time card. Try the offline approval example with m365-setup.
+- Keep device codes on a one-use local browser page. Retire the Windows Forms demo.
+
 ## 0.9.0 · Windows preview
 
 - Keep multiple delegated accounts in one agent. Use a separate public client for another tenant if needed.

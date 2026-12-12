@@ -26,27 +26,27 @@ Select **m365-setup** from the chat skill list. Use one of these requests.
 
 | Request | What happens |
 | --- | --- |
-| Sign in with Microsoft | Windows shows the profile, application and permissions before opening Microsoft. |
-| Use device sign-in | A private dialog shows the code. Enter it on Microsoft's page. |
-| Show my saved account | Windows shows the identity for 20 seconds. Chat returns immediately without the account name. |
+| Sign in with Microsoft | Hermes shows the alias, application and permissions before opening Microsoft. |
+| Use device sign-in | A one-use local browser page shows the code. Enter it on Microsoft's page. |
+| Show my saved account | Hermes displays the identity on a card. The tool result omits the name. |
 | Switch account | Sign in again. Confirm the new identity before replacing the previous session. |
 | Disconnect | Approve local session removal. Microsoft consent remains. |
 
-Keep the dialog open during device sign-in. Cancel unexpected prompts. Check the publisher and account before granting consent.
-Return to Windows and select **Use account**. The plugin saves the session only after confirmation.
-The account tool requires live mode, valid settings and at least one operation. Sign-in expires after 165 seconds.
+For device sign-in, copy the code and select **Continue to Microsoft**. Cancel unexpected prompts. Check the publisher and account before granting consent.
+Return to Hermes and select **Use account**. The plugin saves the session only after confirmation.
+The account tool requires live mode, valid settings and at least one operation. The Microsoft sign-in step has a separate 165-second limit.
 The plugin checks for changes every two seconds. Discovery can take longer. Use a fresh chat after switching accounts.
 
 ## Multiple accounts
 
 Start with `primary`. In **m365-setup**, ask to add `lab`. Choose a registration and sign-in method.
 Use a neutral alias of 1–31 lowercase letters, digits or hyphens. Start with a letter. Aliases cannot contain email addresses.
-Setup returns aliases to the model. Ask to show an alias to check its identity privately in Windows.
+Setup returns aliases to the model. Ask to show an alias to check its identity in the Hermes card.
 
 | Registration for the new alias | What to enter |
 | --- | --- |
 | Profile | Reuse the current app. A single-tenant app limits which accounts can sign in. |
-| Built-in | Use the private device code from Windows. |
+| Built-in | Use the device code shown in your browser. |
 | Custom | Enter the new tenant and client IDs locally. Use browser or device sign-in. |
 
 Profile settings control the primary registration. Each additional alias keeps its registration from sign-in.
@@ -90,7 +90,7 @@ Keep each check small. Compare results with the Microsoft app. Enable only the o
 | Transcript | “Use microsoft365:m365-meeting on this completed meeting. Cite two timestamps.” | Use an accessible meeting with a known transcript. Check attribution and times. |
 | Planner | “List my open tasks due this week. Keep the plan and bucket IDs.” | Compare deadlines with Planner. Results can span several pages. |
 | Files | “Find a named file in my drive. Show its link. Find a named SharePoint list and read one item.” | Open the ordinary web link. Compare the list columns. |
-| Approval | “Save a new empty-recipient draft titled Plugin test. Do not send it.” | Enable only the draft write. Cancel the Windows prompt first. Verify no draft appeared. |
+| Approval | “Save a new empty-recipient draft titled Plugin test. Do not send it.” | Enable only the draft write. Cancel the Hermes card first. Verify no draft appeared. |
 
 If you want a real write, repeat the draft test. Inspect the complete payload and approve once.
 Check Drafts in Outlook. Remove the test draft manually. Leave send, invitations and deletion disabled during this trial.
@@ -130,8 +130,7 @@ Switching modes keeps saved sessions. Disconnect individual aliases in live mode
 ## Verification
 
 Run `npm.cmd test` for the installed server and mock Graph tests. Windows also exercises the real Microsoft library with simulated identity responses.
-Run `node tests/windows-dialog.mjs` on an interactive Windows desktop to check dialog visibility and cancellation.
-Leave both test windows untouched. They use fictional data and close automatically.
+Run `node tests/hermes.mjs --approval` to verify that an unattended agent declines the simulated approval.
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 
 Use `node tests/hermes.mjs` with [Hermes Desktop Canary](hermes.md#repeat-the-canary-test) to exercise the agent with a loopback model.

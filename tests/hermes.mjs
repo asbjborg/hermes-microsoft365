@@ -14,6 +14,7 @@ import { fields } from './profile.mjs';
 
 assert.equal(process.platform, 'win32', 'Run this test on a Windows machine with Hermes Canary.');
 const root = resolve(import.meta.dirname, '..');
+const card = process.argv.includes('--approval');
 const setupOnly = process.argv.includes('--setup-only');
 const aliases = join(process.env.USERPROFILE, 'AppData', 'Local', 'Microsoft', 'WindowsApps');
 const cli = join(aliases, 'hermes-canary.exe');
@@ -74,7 +75,7 @@ const model = createServer(async (req, res) => {
     }
     else message.tool_calls = [{
       id: 'call_demo', type: 'function',
-      function: { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
+      function: card ? { name: 'mcp__m365__setup_preview', arguments: JSON.stringify({ approvalExample: true }) } : { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
     }];
   } else {
     const prompt = JSON.stringify(body.messages);
@@ -138,7 +139,7 @@ try {
     '--base-url', url,
     '--model', 'local-fixture', '--api-key', 'fixture', '--max-turns', '3',
     '--toolsets', 'm365', '--skills', 'microsoft365:m365-setup,microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up,microsoft365:m365-inbox,microsoft365:m365-schedule,microsoft365:m365-search,microsoft365:m365-transcript,microsoft365:m365-planner,microsoft365:m365-weekly',
-    '--query', setupOnly ? 'Preview permissions.' : 'Preview permissions, then read my demo inbox.'));
+    '--query', card ? 'Test the offline approval example.' : setupOnly ? 'Preview permissions.' : 'Preview permissions, then read my demo inbox.'));
   const expected = setupOnly ? [] : catalog.map(entry => 'mcp__m365__' + entry.name.replaceAll('-', '_'));
   assert.deepEqual(discovered.sort(), [...expected, 'mcp__m365__setup_preview'].sort());
   assert.match(preview, /requestedDelegatedScopes/);
@@ -153,12 +154,14 @@ try {
     assert.ok(log.includes("MCP server 'm365': received tools/list_changed notification"));
     assert.ok(log.includes('mcp__m365__manage_account') && log.includes('mcp__m365__get_calendar_view'));
     console.log('Canary refreshed the live account and calendar tools without a restart.');
+  } else if (card) {
+    assert.match(result, /No approval received/);
   } else {
     assert.match(result, /DEMO/);
     assert.match(result, /Harbor/);
   }
   assert(skillsLoaded, 'Hermes did not load all ten skills.');
-  console.log(setupOnly ? 'Canary exposed only setup preview with blank custom IDs.' :
+  console.log(card ? 'Unattended Canary declined the simulated draft.' : setupOnly ? 'Canary exposed only setup preview with blank custom IDs.' :
     'Canary loaded all ten skills, previewed permissions and read the synthetic inbox.');
 } finally {
   model.close();

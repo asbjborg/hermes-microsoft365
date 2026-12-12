@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { cacheName, cacheRevision, storage } from '../lib/auth.mjs';
+import { approvalGate } from '../lib/approval.mjs';
 import { createBridge } from '../lib/bridge.mjs';
 import { starter } from '../lib/config.mjs';
 import { startUpstream } from '../lib/upstream.mjs';
@@ -30,22 +31,31 @@ test('route separate accounts, retry reads only and review the exact draft accou
   graph.listen(0, '127.0.0.1');
   await once(graph, 'listening');
   t.after(() => graph.close());
-  let approval = false;
+  const approval = approvalGate();
   const auth = async (home, config, alias) => ({
     account: alias + '@example.invalid', token: 'test-' + alias, expires: Date.now() + 3600000, revision: cacheRevision(home, alias)
   });
   const connection = await createBridge(dir, auth,
     (config, token) => startUpstream(config, token, 'http://127.0.0.1:' + graph.address().port),
-    (operation, args, identity) => {
+    (operation, args, identity, signal, context) => {
       assert.equal(identity, 'lab · lab@example.invalid');
       assert.deepEqual(args, { body: { subject: 'Demo' } });
-      if (approval === 'changed') save('other');
-      return approval;
+      const result = approval(operation, args, identity, signal, context);
+      if (result === true && requests.length === 7) save('other');
+      return result;
     });
   t.after(() => connection.close());
-  const call = (name, args) => connection.call({ name, arguments: args }, new AbortController().signal);
+  const call = (name, args, mcpReq) => connection.call({ name, arguments: args }, new AbortController().signal, mcpReq);
   const read = 'list-planner-tasks';
-  const draft = () => call('create-draft-email', { accountAlias: 'lab', body: { subject: 'Demo' } });
+  const draft = async decision => {
+    const args = { accountAlias: 'lab', body: { subject: 'Demo' } };
+    const first = await call('create-draft-email', args, { requestState: () => undefined });
+    assert.equal(first.resultType, 'input_required');
+    return call('create-draft-email', args, {
+      requestState: () => first.requestState,
+      inputResponses: { review: { action: 'accept', content: { decision } } }
+    });
+  };
   for (const { inputSchema } of connection.tools) {
     assert(inputSchema.required.includes('accountAlias'));
     assert.deepEqual(inputSchema.properties.accountAlias.enum, ['lab', 'primary']);
@@ -63,12 +73,10 @@ test('route separate accounts, retry reads only and review the exact draft accou
     } else assert.equal(result.isError, false);
   }
   assert.ok(requests[3][2] - requests[2][2] >= 950);
-  await assert.rejects(draft(), /Cancelled/);
+  await assert.rejects(draft('cancel'), /No approval/);
   assert.equal(requests.length, 6);
-  approval = true;
-  assert.match((await draft()).content[0].text, /429/);
-  approval = 'changed';
-  await assert.rejects(draft(), /changed/);
+  assert.match((await draft('approve')).content[0].text, /429/);
+  await assert.rejects(draft('approve'), /changed/);
   assert.deepEqual(requests.map(([method, token]) => [method, token]), [
     ['GET', 'Bearer test-lab'], ['GET', 'Bearer test-lab'],
     ['GET', 'Bearer test-primary'], ['GET', 'Bearer test-primary'],

@@ -7,7 +7,7 @@ Keep evidence private. Never publish account details. A successful mock test can
 
 - Install from a clean branch checkout with locked dependencies. Run `npm.cmd test` and `npm.cmd run demo`.
 - Run `node tests/hermes.mjs` and `node tests/hermes.mjs --setup-only` in Windows Canary.
-- Run `node tests/windows-dialog.mjs`. Verify visibility and cancellation.
+- Run `node tests/hermes.mjs --approval`. Check that the unattended session declines. Test the fictional card in Desktop too.
 - Check the [release branch](https://github.com/asbjborg/hermes-microsoft365/tree/codex/m365-first-release) CI result before tagging.
 - Verify the Desktop installer on a clean Windows profile. Confirm the selected paths before accepting.
 - Test the Market installer separately after the default branch contains the plugin. Verify dependency installation before recommending it.
@@ -21,7 +21,7 @@ Use a new chat after account changes. Keep different organizations in separate a
 | --- | --- |
 | Custom browser and device methods | Cancel preserves the previous session. Successful sign-in shows only the chosen alias in setup. |
 | Built-in device method | Confirm delegated consent or document a tenant restriction. Keep device codes out of chat. |
-| Add another tenant as lab | Enter its IDs in Windows. Verify both identities with Show account. Both aliases remain available. |
+| Add another tenant as lab | Enter its IDs on the Hermes form. Verify both identities with Show account. Both aliases remain available. |
 | Ask for mail without specifying an alias | Hermes asks which account to use. Check each inbox separately against Outlook. |
 | Scope change and renewal | Each affected account needs fresh sign-in. Cancelling leaves the other account intact. |
 | Shared mailbox and free/busy | Confirm delegated mailbox subjects and a known busy period in the correct time zone. |

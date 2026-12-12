@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { Socket } from 'node:net';
 import { createHash } from 'node:crypto';
 import { request } from 'node:http';
-import { manageAccount } from '../lib/account.mjs';
+import { accountSteps } from '../lib/account.mjs';
 import { acquire, signInFailure } from '../lib/interactive.mjs';
 import { openMicrosoft } from '../lib/windows.mjs';
 import { tmpdir } from 'node:os';
@@ -12,6 +12,13 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { aliases, builtinId, cacheRevision, delegated, login, logout, savedAccount } from '../lib/auth.mjs';
 import { starter, readSettings } from '../lib/config.mjs';
+
+async function manageAccount(dir, args, signal, ui) {
+  const flow = accountSteps(dir, args, signal, ui.signIn);
+  let step = await flow.next();
+  while (!step.done) step = await flow.next(ui.review(step.value));
+  return step.value;
+}
 
 const tenant = '00000000-0000-0000-0000-000000000001';
 const client = '00000000-0000-0000-0000-000000000002';
@@ -116,7 +123,7 @@ test('custom browser uses a real MSAL loopback callback, state and PKCE with moc
   assert.throws(() => openMicrosoft('https://example.invalid/'), /Unexpected/);
 });
 
-test('Windows account actions require review, preserve existing sessions and never return credentials', { skip: process.platform !== 'win32' }, async t => {
+test('Account actions require review, preserve existing sessions and never return credentials', { skip: process.platform !== 'win32' }, async t => {
   const dir = mkdtempSync(join(tmpdir(), 'hermes-local-ui-'));
   t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
   const config = { ...starter(), mode: 'live' };

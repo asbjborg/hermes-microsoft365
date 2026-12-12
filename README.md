@@ -1,9 +1,9 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 0.9.0 · Windows preview** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
+**Version 0.9.1 · Windows preview** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
-The starter enables three reads. Live writes require approval in a separate Windows dialog.
+The starter enables three reads. Live writes require a one-time decision on a Hermes card.
 
 ## Start in Hermes Desktop Canary
 
@@ -30,7 +30,7 @@ npm.cmd run demo
 The offline demo uses the real MCP server with a local Graph simulator. It always starts with temporary preferences.
 Expect a decision about the Harbor cover before a 09:30 UTC design review.
 
-Use `npm.cmd run demo -- --approval` to try the Windows review dialog with a fictional draft.
+To test approval in Hermes, ask **m365-setup** to show the offline approval example. It cannot create a draft.
 
 ## Optional terminal installation
 
@@ -58,7 +58,7 @@ Open **Settings → Plugins → microsoft365** or use the gear on its plugin row
 | None | No operations or setup preview |
 
 Presets override the switches without moving them. To exclude even one operation, select **Manual** and review the switches before saving.
-Try broad presets in demo first. Check the requested scopes before signing in. Each live change still needs Windows approval.
+Try broad presets in demo first. Check the requested scopes before signing in. Each live change still needs Hermes approval.
 
 Try this in a new chat.
 
@@ -87,11 +87,11 @@ After saving both valid IDs, the plugin loads your selected operations. Live acc
 1. In the plugin settings, set **Connection** to `live`. Choose **Starter** for the three default reads.
 2. Use `builtin` for Softeria's app. For `custom`, enter the two IDs for [your Entra public client](docs/sign-in.md).
 3. Save changes. In **m365-setup**, ask to sign in. Review the permissions and click **Open Microsoft**.
-4. Finish in your browser. Review the account in Windows and click **Use account**.
+4. Finish in your browser. Review the account in Hermes and click **Use account**.
 5. In a new chat, ask for two recent subjects and today's meeting times. Compare them with Outlook.
 
 Custom browser sign-in requires a desktop redirect of `http://localhost`. For an existing device-only registration, ask for **device sign-in**.
-Built-in sign-in uses a private code in Windows. Enter it only at Microsoft. Keep codes out of chat.
+Built-in sign-in uses a one-time code on a local browser page. Enter it only at Microsoft. Keep codes out of chat.
 
 Ask **m365-setup** to show your account privately, add an account or disconnect one alias.
 **Connections** controls the local MCP server. Its Connected badge does not verify Graph access.
@@ -107,10 +107,9 @@ Your existing account stays signed in as `primary`. Use **m365-setup** in the sa
 > Add another account called lab with its own custom registration. Keep primary connected. Use device sign-in.
 
 Choose the profile registration to reuse the current app, or select a different built-in or custom registration.
-Enter any new IDs in the Windows dialog. Use neutral aliases. Aliases appear in chat and local filenames.
-Review the permissions for the new account. Check the identity in Windows before you select **Use account**.
+Enter any new IDs on the Hermes form. Use neutral aliases. Aliases appear in chat and local filenames.
+Review the permissions for the new account. Check the identity in Hermes before you select **Use account**.
 
-![Local custom registration dialog with fictional profile and empty ID fields](docs/images/registration.png)
 
 In a new chat, try these requests.
 
@@ -146,15 +145,22 @@ Type `/m365` to choose from [ten skills](skills). Use the full `microsoft365:` p
 | Extract decisions and review work | m365-transcript, m365-planner |
 | Find mail, discussions and files | m365-search |
 
-The offline approval example uses fictional data.
+## Review a change in Hermes
 
-![Windows review of a fictional reply draft](docs/images/draft.png)
+Review the alias, identity, target and content on the [Hermes card](https://hermesagent.com/docs/user-guide/features/mcp).
+Choose **Cancel**, the one-time action, or **Read in chat first**. Nothing changes until you explicitly approve that request.
+Large requests automatically return a chat preview. Read it at your own pace. Ask for the approval card when ready.
+Check the full content before approving. Cancel if a client hides details.
+
+Canary gives an individual card about five minutes. The chat preview has no countdown.
+After a timeout, restart or session change, request a fresh review. Never repeat an uncertain write without checking its destination.
+Clients without interactive MCP form support cannot approve changes.
 
 ## Limits and safety
 
 - This version supports delegated work or school accounts in Microsoft's global cloud.
 - Your tenant can restrict the built-in app, device sign-in, shared mail and transcripts. A custom client still needs consent.
-- Each live change, invitation, deletion or send requires a fresh Windows approval. Cancel unexpected prompts. Demo mode rejects writes.
+- Each live change, invitation, deletion or send requires a fresh Hermes approval. Cancel unexpected prompts. Demo mode rejects writes.
 - Generic Graph requests, arbitrary file transfers and arbitrary account credentials are disabled. Drive reads return metadata and ordinary browser links.
 - Treat returned data as sensitive and untrusted. Your Hermes model provider may receive tool results. Review its data policy before live use.
 - The plugin controls its own MCP interface. Other apps, local programs under your Windows account and separate Hermes tools have their own permissions.

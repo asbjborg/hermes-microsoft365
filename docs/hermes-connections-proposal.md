@@ -23,4 +23,4 @@ Enable the plugin on two profiles. Connect one and confirm the other remains sig
 Cancel a switch and verify the original session still works. Disconnect locally and verify the server remains available.
 Disable the account tool and verify the card cannot bypass that restriction.
 
-This is a proposal for upstream review. The current plugin uses the setup skill and local Windows prompts.
+This is a proposal for upstream review. The current plugin uses the setup skill and Hermes MCP forms.
