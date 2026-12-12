@@ -1,11 +1,24 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 0.2.0 · Windows preview** · Start with a fictional inbox and calendar. Connect a Microsoft work or school account when you are ready.
+**Version 0.3.0 · Windows preview** · Start with a fictional inbox and calendar. Connect a Microsoft work or school account when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
 The starter enables three reads. Live writes require approval in a separate Windows dialog.
 
-## Try it in PowerShell
+## Start in Hermes Desktop Canary
+
+1. Install Node.js 24 or newer. Keep the checkout in a trusted local folder.
+2. Double-click **Install Microsoft 365.cmd**. Review the profile and folder before approving.
+3. Open a new chat. Type `/m365` and select **m365-setup**.
+4. Ask for the demo or choose [live sign-in](#connect-a-real-account).
+
+**Upgrading a linked checkout** · Finish pending calls and run the same installer once to reload the plugin.
+Your saved switches and account stay in place. Subsequent settings and session changes refresh automatically.
+
+The installer uses Windows PowerShell internally and downloads locked npm dependencies on first installation.
+No typed commands are needed. Hermes Market installation from the default branch remains unverified.
+
+## Optional terminal demo
 
 Use Node.js 24 or newer. Open PowerShell in this checkout. A fresh installation needs npm registry access once.
 
@@ -19,7 +32,7 @@ Expect a decision about the Harbor cover before a 09:30 UTC design review.
 
 Use `npm.cmd run demo -- --approval` to try the Windows review dialog with a fictional draft.
 
-## Install in Hermes Desktop Canary
+## Optional terminal installation
 
 Use the local Windows agent. Review the paths in the preview before enabling the plugin.
 
@@ -29,11 +42,11 @@ Use the local Windows agent. Review the paths in the preview before enabling the
 ```
 
 The installer links this checkout to the selected Hermes profile. Keep the directory in place.
-Restart Hermes Desktop. Open **Settings → Plugins → Microsoft 365** or use the gear on its plugin row.
+Open **Settings → Plugins → microsoft365** or use the gear on its plugin row.
 
 - Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
 - Choose **Tool selection**. Only **Manual** uses the individual switches. Each switch shows its Graph permission.
-- Save your changes. [Refresh the plugin](docs/hermes.md#diagnose-missing-tools) to reload the tool list. The previous session refuses Graph calls after a change.
+- Save changes and wait a few seconds. Open a new chat if your session still shows the old tools.
 - Run `npm.cmd run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
 
 | Tool selection | Active operations |
@@ -65,19 +78,25 @@ It returns switch details, mode, client type and combined permissions to the cha
 It cannot change settings, contact Microsoft or verify consent. Leave at least one operation enabled to use the preview.
 With the defaults, expect three reads and two permissions, `Calendars.Read` and `Mail.Read`.
 
-You can select **custom** before creating an Entra app. Save your selection, refresh the plugin and open a new chat.
+You can select **custom** before creating an Entra app. Save your selection and open a new chat.
 With missing or invalid IDs, only the local preview is available. It identifies the fields to complete without returning their values.
-After saving both valid IDs, refresh the plugin to load the selected operations. Live access also requires sign-in.
+After saving both valid IDs, the plugin loads your selected operations. Live access also requires sign-in.
 
 ## Connect a real account
 
 1. In the plugin settings, set **Connection** to `live`. Choose **Starter** for the three default reads.
 2. Use `builtin` for Softeria's app. For `custom`, enter the two IDs for [your Entra public client](docs/sign-in.md).
-3. Save your changes. Check for `Mail.Read` and `Calendars.Read` with `npm.cmd run doctor`.
-4. Run `npm.cmd run login` in your interactive terminal. Follow Microsoft's device sign-in instructions. Keep the code private.
-5. [Refresh the plugin](docs/hermes.md#diagnose-missing-tools). Ask for two recent subjects and today's meeting times. Compare them with Outlook.
+3. Save changes. In **m365-setup**, ask to sign in. Review the permissions and click **Open Microsoft**.
+4. Finish in your browser. Review the account in Windows and click **Use account**.
+5. In a new chat, ask for two recent subjects and today's meeting times. Compare them with Outlook.
 
-Add one service at a time. Sign in again after changing the client or scope list. Refresh the plugin after changing saved preferences.
+Custom browser sign-in requires a desktop redirect of `http://localhost`. For an existing device-only registration, ask for **device sign-in**.
+Built-in sign-in uses a private code in Windows. Enter it only at Microsoft. Keep codes out of chat.
+
+Ask **m365-setup** to show your account privately, switch accounts or disconnect. Switching replaces the current profile's saved session after confirmation.
+**Connections** controls the local MCP server. Its Connected badge does not verify Graph access.
+
+Add one service at a time. Sign in again after changing the client, tenant or scope list.
 
 [Sign-in, live checks and recovery](docs/sign-in.md) · [Graph permissions and limits](docs/permissions.md)
 
@@ -101,7 +120,7 @@ Load them in Hermes with the `microsoft365:` prefix.
 - This version supports one delegated work or school account per plugin profile in Microsoft's global cloud.
 - Your tenant can restrict the built-in app, device sign-in, shared mail and transcripts. A custom client still needs consent.
 - Each live change, invitation, deletion or send requires a fresh Windows approval. Cancel unexpected prompts. Demo mode rejects writes.
-- Generic Graph requests, arbitrary file transfers and account switching are disabled. Drive reads return metadata and ordinary browser links.
+- Generic Graph requests, arbitrary file transfers and per-call account overrides are disabled. Drive reads return metadata and ordinary browser links.
 - Treat returned data as sensitive and untrusted. Your Hermes model provider may receive tool results. Review its data policy before live use.
 - The plugin controls its own MCP interface. Other apps, local programs under your Windows account and separate Hermes tools have their own permissions.
 

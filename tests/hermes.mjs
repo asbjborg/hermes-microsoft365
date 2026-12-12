@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
+import { load, dump } from 'js-yaml';
 import { catalog, starter } from '../lib/config.mjs';
 import { fields } from './profile.mjs';
 
@@ -55,7 +56,22 @@ const model = createServer(async (req, res) => {
     message.content = 'Fixture received.';
   } else if (replies.length === 1) {
     preview = JSON.stringify(replies[0].content);
-    if (setupOnly) message.content = 'Preview received.';
+    if (setupOnly) {
+      // Simulate Save settings while this gateway and MCP session are alive.
+      const path = join(env.HERMES_HOME, 'config.yaml');
+      const config = load(readFileSync(path, 'utf8'));
+      Object.assign(config.plugins.entries.microsoft365.settings, {
+        tenantId: '00000000-0000-0000-0000-000000000001',
+        clientId: '00000000-0000-0000-0000-000000000002', selection: 'Starter'
+      });
+      writeFileSync(path, dump(config));
+      const log = join(env.HERMES_HOME, 'logs', 'agent.log');
+      for (let i = 0; i < 30; i++) {
+        if (existsSync(log) && readFileSync(log, 'utf8').includes('mcp__m365__manage_account')) break;
+        await sleep(500);
+      }
+      message.content = 'Preview received.';
+    }
     else message.tool_calls = [{
       id: 'call_demo', type: 'function',
       function: { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
@@ -133,6 +149,10 @@ try {
     assert.match(preview, /clientId/);
     assert.match(preview, /live/);
     assert.match(preview, /custom/);
+    const log = readFileSync(join(env.HERMES_HOME, 'logs', 'agent.log'), 'utf8');
+    assert.ok(log.includes("MCP server 'm365': received tools/list_changed notification"));
+    assert.ok(log.includes('mcp__m365__manage_account') && log.includes('mcp__m365__get_calendar_view'));
+    console.log('Canary refreshed the live account and calendar tools without a restart.');
   } else {
     assert.match(result, /DEMO/);
     assert.match(result, /Harbor/);

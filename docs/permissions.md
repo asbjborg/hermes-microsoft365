@@ -3,13 +3,17 @@
 Start with the three Outlook and Calendar reads. They request `Mail.Read` and `Calendars.Read`. Add one workflow at a time.
 
 - Choose **Manual** to select each operation you need. Other presets override the switches. A permission can cover several tools.
-- Run `npm.cmd run doctor` to review the scope list before sign-in. A write permission can include read and delete rights at Microsoft Graph.
+- Ask **m365-setup** to review the scope list before sign-in. A write permission can include read and delete rights at Microsoft Graph.
 - Check the account, target and full request in the Windows dialog before approving a write. Cancel any unexpected request.
 - Treat mail, documents and meeting transcripts as untrusted data. Keep sensitive content out of prompts and logs.
 
 The [catalog](../lib/catalog.json) maps every checkbox to a real tool from [Softeria 0.204.1](https://github.com/Softeria/ms-365-mcp-server/releases/tag/v0.204.1).
 The mapping follows the release's [delegated endpoint scopes](https://github.com/Softeria/ms-365-mcp-server/blob/v0.204.1/src/endpoints.json).
 Softeria removes some redundant reads from combined requests. For example, `Chat.Read` covers `Chat.ReadBasic`.
+
+The plugin marks additive operations such as creating drafts and folders as writes.
+Sends, notifications, updates and deletions keep the destructive hint. Windows still asks for approval before each live change.
+In live mode, **manage-account** can replace or remove the local session. Allow this tool for interactive setup.
 
 ## What the permissions cover
 

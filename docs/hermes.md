@@ -6,6 +6,11 @@ The [Windows guide](https://hermesagent.com/docs/user-guide/windows-native) cove
 
 ## Install from a checkout
 
+Double-click **Install Microsoft 365.cmd** with Node.js 24 and Canary installed. Verify the proposed agent profile before accepting.
+The installer honors Windows execution policy. It leaves existing dependency folders intact.
+On the same linked checkout, it offers to reload the plugin. This replaces the running server after a code update.
+The manual commands below also support preview and removal.
+
 1. Select the intended local agent in Hermes. Check the CLI profile with `hermes-canary.exe config path`.
 2. Open PowerShell in this checkout. Install dependencies with Node.js 24 or newer.
 3. Check the proposed profile and source paths. Then enable the plugin.
@@ -36,7 +41,10 @@ The model may discover tools through Hermes tool search.
 
 ## Diagnose missing tools
 
+Version 0.3 checks saved settings and the local session automatically. It sends MCP `notifications/tools/list_changed` after rebuilding the available operations.
+An existing conversation can retain its original tools. Wait a few seconds, then try a new chat.
 Reopening Desktop can reconnect to a gateway that still runs the previous plugin code.
+Run the double-click installer to reload a linked checkout, or use these CLI recovery steps.
 If the setup skill loads but cannot find `setup_preview`, check the profile with `hermes-canary.exe config path`.
 After pending Microsoft 365 calls finish, refresh just this plugin in that profile. Run each command separately.
 
@@ -47,7 +55,6 @@ hermes-canary.exe plugins enable microsoft365
 
 Check that the gateway acknowledged the reload. Open a new chat and select **m365-setup**.
 If the gateway did not answer, plan a gateway restart when other agents are idle.
-The same refresh applies after changing operations, connection mode or custom IDs.
 
 ### Other checks
 
@@ -67,7 +74,7 @@ npm.cmd run demo
   Resolve the conflict before using the tools. Avoid adding another server manually.
 - Check the agent's tool settings if the plugin is enabled but the tools remain hidden.
   Hermes can further restrict the tools selected in plugin settings.
-- Refresh the plugin after changing the selection. Check that the account and CLI use the same `HERMES_HOME` if you override it.
+- Check that the account and CLI use the same `HERMES_HOME` if you override it.
 
 ## Repeat the Canary test
 
@@ -76,7 +83,7 @@ The test uses temporary homes for Hermes and Microsoft 365. It uses separate gat
 It checks installation, plugin discovery, native settings, all four skills, the local permission preview, all 59 demo operations and removal.
 Tool Search stays off in this test so it can inspect the exact list that reaches the model.
 Run `node tests/hermes.mjs --setup-only` to test **live** and **custom** with both IDs blank.
-The test verifies that only the local preview reaches the model and reports the missing fields.
+The test checks preview-only discovery, then supplies synthetic IDs and verifies the gateway registers account and calendar tools without a restart.
 This tests the Canary CLI and gateway. The Desktop window and interactive sign-in still need a user check.
 
 ## Disable or remove

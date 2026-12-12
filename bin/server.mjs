@@ -1,37 +1,126 @@
 import { Server } from '@modelcontextprotocol/server';
 import { StdioServerTransport } from '@modelcontextprotocol/server/stdio';
+import { statSync } from 'node:fs';
+import { join } from 'node:path';
 import { bridge } from '../lib/bridge.mjs';
 import { setupPreview, setupTool } from '../lib/setup.mjs';
+import { accountTool, desktop, manageAccount } from '../lib/account.mjs';
+import { cacheRevision } from '../lib/auth.mjs';
 import { profile, readSetup, SetupError, version } from '../lib/config.mjs';
 
-try {
+async function main() {
   const dir = profile();
-  const setup = readSetup(dir);
-  const connection = setup.invalidIds.length ? null : await bridge(dir);
-  const tools = connection === null
-    ? (setup.tools.length ? [setupTool] : [])
-    : (connection.tools.length ? [...connection.tools, setupTool] : []);
-  const server = new Server({ name: 'hermes-microsoft365', version }, { capabilities: { tools: {} } });
-  server.setRequestHandler('tools/list', async () => ({ tools }));
+  const server = new Server({ name: 'hermes-microsoft365', version }, { capabilities: { tools: { listChanged: true } } });
+  const lifetime = new AbortController();
+  let current;
+  let pending = Promise.resolve();
+  let busy = false;
+  function enqueue(task) {
+    const result = pending.then(task);
+    pending = result.then(() => {}, () => {});
+    return result;
+  }
+
+  // Hermes can keep the same stdio process alive across Desktop restarts.
+  function stamp() {
+    return ['config.yaml', 'plugin-data/microsoft365/msal.dpapi'].map(name => {
+      const file = statSync(join(dir, name), { bigint: true, throwIfNoEntry: false });
+      return file ? [file.ino, file.size, file.mtimeNs].join(':') : '-';
+    }).join('/');
+  }
+  async function refresh() {
+    const files = stamp();
+    if (current && current.files === files) return;
+    const setup = readSetup(dir);
+    const key = setup.revision + ':' + cacheRevision(dir);
+    if (current && current.key === key) {
+      current.files = files;
+      return;
+    }
+    const connection = setup.invalidIds.length ? null : await bridge(dir);
+    if (files !== stamp() || lifetime.signal.aborted) {
+      if (connection) await connection.close();
+      throw new SetupError('Settings are changing. Try again shortly.');
+    }
+    const tools = [];
+    if (setup.tools.length) {
+      tools.push(setupTool);
+      if (connection) {
+        if (setup.mode === 'live') tools.push(accountTool);
+        tools.push(...connection.tools);
+      }
+    }
+    const previous = current;
+    current = { connection, tools, files, key };
+    if (previous) {
+      if (previous.connection) await previous.connection.close();
+      await server.sendToolListChanged();
+    }
+  }
+
+  server.setRequestHandler('tools/list', () => enqueue(async () => {
+    await refresh();
+    return { tools: current.tools };
+  }));
   server.setRequestHandler('tools/call', async (request, ctx) => {
     try {
-      if (tools.length && request.params.name === setupTool.name) {
-        return setupPreview(dir, request.params.arguments);
-      }
-      if (connection === null) throw new SetupError('Setup only. Save valid custom IDs, then disable and re-enable the plugin.');
-      return await connection.call(request.params, ctx.mcpReq.signal);
+      const { name, arguments: args } = request.params;
+      const signal = AbortSignal.any([lifetime.signal, ctx.mcpReq.signal]);
+      if (busy) throw new SetupError('Account review in progress. Wait for it to finish.');
+      const initial = stamp();
+      return await enqueue(async () => {
+        signal.throwIfAborted();
+        if (initial !== stamp()) throw new SetupError('Settings or session changed. Retry in a new chat.');
+        await refresh();
+        if (!current.tools.some(tool => tool.name === name)) {
+          throw new SetupError(current.connection === null ? 'Setup only. Save valid custom IDs.' :
+            'Operation disabled. Review Tool selection in Hermes.');
+        }
+        if (name === setupTool.name) return setupPreview(dir, args);
+        if (name === accountTool.name) {
+          busy = true;
+          try {
+            return await manageAccount(dir, args, signal, desktop);
+          } finally {
+            busy = false;
+          }
+        }
+        return current.connection.call(request.params, signal);
+      });
     } catch (error) {
       const text = error instanceof SetupError ? error.message :
-        'Request failed. Check npm run doctor and sign-in. Verify any change in Microsoft 365 before retrying.';
+        'Request failed. Check m365-setup. Verify any change in Microsoft 365 before retrying.';
       return { isError: true, content: [{ type: 'text', text }] };
     }
   });
-  if (connection !== null) server.onclose = () => connection.close().catch(() => {
-    console.error('Microsoft 365 cleanup failed.');
-    process.exitCode = 1;
-  });
+  await refresh();
+  let timer;
+  server.onclose = () => {
+    lifetime.abort();
+    clearInterval(timer);
+    enqueue(async () => {
+      if (current.connection) await current.connection.close();
+    }).catch(() => { process.exitCode = 1; });
+  };
   await server.connect(new StdioServerTransport());
-} catch (error) {
-  console.error(error instanceof SetupError ? error.message : 'Microsoft 365 startup failed. Run npm run doctor.');
-  process.exitCode = 1;
+  let polling = false;
+  let reported = false;
+  timer = setInterval(async () => {
+    if (polling || busy || lifetime.signal.aborted) return;
+    polling = true;
+    try {
+      await enqueue(refresh);
+      reported = false;
+    } catch {
+      // Retry transient saves. Calls also check the current files and fail closed.
+      if (!reported) console.error('Microsoft 365 refresh failed. Check the saved plugin settings.');
+      reported = true;
+    } finally { polling = false; }
+  }, 2000);
+  timer.unref();
 }
+
+main().catch(error => {
+  console.error(error instanceof SetupError ? error.message : 'Microsoft 365 startup failed. Check plugin settings.');
+  process.exitCode = 1;
+});

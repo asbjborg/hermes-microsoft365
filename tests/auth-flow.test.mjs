@@ -2,10 +2,15 @@ import { saveSettings } from './profile.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { Socket } from 'node:net';
+import { createHash } from 'node:crypto';
+import { request } from 'node:http';
+import { manageAccount } from '../lib/account.mjs';
+import { acquire } from '../lib/interactive.mjs';
+import { openMicrosoft } from '../lib/windows.mjs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { builtinId, cacheRevision, delegated, login, logout } from '../lib/auth.mjs';
+import { builtinId, cacheRevision, delegated, login, logout, savedAccount } from '../lib/auth.mjs';
 import { starter, readSettings } from '../lib/config.mjs';
 
 const tenant = '00000000-0000-0000-0000-000000000001';
@@ -17,12 +22,12 @@ const encode = data => Buffer.from(JSON.stringify(data)).toString('base64url');
 
 // MSAL Node 7 uses the global fetch transport. No request in this test can
 // reach a network. Block direct socket connections as a separate safeguard.
-function fakeIdentity(t, registration, onRefresh) {
+function fakeIdentity(t, registration, onRefresh, browser) {
   const authority = registration === 'builtin' ? 'organizations' : tenant;
   const clientId = registration === 'builtin' ? builtinId : client;
   const root = origin + '/' + authority;
   const calls = [];
-  t.mock.method(Socket.prototype, 'connect', () => assert.fail('Unexpected socket in offline test'));
+  if (!browser) t.mock.method(Socket.prototype, 'connect', () => assert.fail('Unexpected socket in offline test'));
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     const { origin: host, pathname } = new URL(url);
     assert.equal(host, origin);
@@ -54,6 +59,10 @@ function fakeIdentity(t, registration, onRefresh) {
       assert.equal(registration, 'custom');
       assert.equal(body.get('refresh_token'), 'offline-refresh');
       if (onRefresh) onRefresh();
+    } else if (browser) {
+      assert.equal(body.get('grant_type'), 'authorization_code');
+      assert.equal(body.get('code'), 'mock-code');
+      assert.equal(createHash('sha256').update(body.get('code_verifier')).digest('base64url'), browser.challenge);
     } else {
       assert.equal(body.get('grant_type'), 'device_code');
       assert.equal(body.get('device_code'), 'synthetic');
@@ -73,6 +82,63 @@ function fakeIdentity(t, registration, onRefresh) {
   });
   return calls;
 }
+
+test('custom browser uses a real MSAL loopback callback, state and PKCE with mocked identity', { timeout: 15000 }, async t => {
+  const browser = {};
+  fakeIdentity(t, 'custom', undefined, browser);
+  const config = { ...starter(), mode: 'live', client: 'custom', tenantId: tenant, clientId: client };
+  const session = await acquire(config, 'browser', async ({ url }) => {
+    const target = new URL(url);
+    assert.equal(target.origin, origin);
+    assert.equal(target.pathname, '/' + tenant + '/oauth2/v2.0/authorize');
+    const params = target.searchParams;
+    assert.equal(params.get('code_challenge_method'), 'S256');
+    assert.equal(params.get('prompt'), 'select_account');
+    browser.challenge = params.get('code_challenge');
+    const redirect = new URL(params.get('redirect_uri'));
+    assert.equal(redirect.hostname, 'localhost');
+    function post(state) {
+      return new Promise((resolve, reject) => {
+        const req = request({ host: '127.0.0.1', port: redirect.port, method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, res => {
+          res.resume();
+          resolve(res.statusCode);
+        });
+        req.on('error', reject);
+        req.end(new URLSearchParams({ state, code: 'mock-code' }).toString());
+      });
+    }
+    assert.equal(await post('wrong-state'), 400);
+    assert.equal(await post(params.get('state')), 200);
+  });
+  assert.equal(session.username, account);
+  assert.ok(session.msal.includes('offline-access'));
+  assert.throws(() => openMicrosoft('https://example.invalid/'), /Unexpected/);
+});
+
+test('Windows account actions require review, preserve existing sessions and never return credentials', { skip: process.platform !== 'win32' }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'hermes-local-ui-'));
+  t.after(() => rmSync(dir, { recursive: true, maxRetries: 3 }));
+  const config = { ...starter(), mode: 'live' };
+  saveSettings(dir, config);
+  fakeIdentity(t, 'builtin');
+  const run = (action, review) => manageAccount(dir, { action }, new AbortController().signal, {
+    review, signIn: (settings, method) => acquire(settings, method, prompt => assert.equal(prompt.code, 'OFFLINE'))
+  });
+  await assert.rejects(run('connect', () => false), /Cancelled/);
+  assert.equal(cacheRevision(dir), null);
+  const success = await run('connect', () => true);
+  assert.doesNotMatch(JSON.stringify(success), /example.invalid|offline|token/i);
+  const saved = cacheRevision(dir);
+  assert.ok(saved);
+  const shown = await run('show', prompt => prompt.details === account);
+  assert.doesNotMatch(JSON.stringify(shown), /example.invalid/);
+  await assert.rejects(run('connect', prompt => prompt.button === 'Open Microsoft'), /Cancelled/);
+  await assert.rejects(run('disconnect', () => false), /Cancelled/);
+  assert.equal(cacheRevision(dir), saved);
+  await run('disconnect', () => true);
+  assert.equal(cacheRevision(dir), null);
+});
 
 test('a concurrent logout prevents a pending token refresh from restoring access', { skip: process.platform !== 'win32' }, async t => {
   const prefix = join(tmpdir(), 'hermes-m365-race-');
@@ -107,6 +173,7 @@ for (const registration of ['builtin', 'custom']) {
       prompts++;
     });
     assert.equal(prompts, 1);
+    assert.equal(await savedAccount(dir), account);
     const initial = cacheRevision(dir);
     assert.ok(initial);
     const before = calls.length;
@@ -127,6 +194,6 @@ for (const registration of ['builtin', 'custom']) {
     await assert.rejects(delegated(dir, { ...config, tools: ['get-calendar-view'] }), /permissions changed/);
     logout(dir);
     assert.equal(cacheRevision(dir), null);
-    await assert.rejects(delegated(dir, config), /Sign in locally/);
+    await assert.rejects(delegated(dir, config), /m365-setup/);
   });
 }

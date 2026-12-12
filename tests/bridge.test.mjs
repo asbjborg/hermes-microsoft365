@@ -1,6 +1,6 @@
 import { saveSettings } from './profile.mjs';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -58,8 +58,8 @@ test('selection controls discovery and calls even with hostile ambient variables
   const forced = await client.callTool({ name: 'send-mail', arguments: { body: {}, confirm: true } });
   assert.match(forced.content[0].text, /disabled/);
   saveSettings(dir, starter());
-  const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
-  assert.match(stale.content[0].text, /Disable and re-enable/);
+  const stale = await client.callTool({ name: 'send-mail', arguments: { body: {} } });
+  assert.match(stale.content[0].text, /disabled/);
 });
 
 test('all reads visible with no writes, cross-service demo and traversal protection', async t => {
@@ -101,9 +101,29 @@ test('all reads visible with no writes, cross-service demo and traversal protect
 
 test('live discovery without a session never falls back to ambient credentials', async t => {
   const { client } = await server(t, { ...starter(), mode: 'live' });
-  assert.equal((await client.listTools()).tools.length, 4);
+  assert.equal((await client.listTools()).tools.length, 5);
+  for (const args of [{ action: 'connect', url: 'https://example.invalid' }, { action: 'other' }, {}]) {
+    const invalid = await client.callTool({ name: 'manage-account', arguments: args });
+    assert.equal(invalid.isError, true);
+  }
+  const status = await client.callTool({ name: 'manage-account', arguments: { action: 'show' } });
+  assert.match(status.content[0].text, /No local Microsoft session/);
   const result = await client.callTool({ name: 'list-mail-messages', arguments: {} });
-  assert.match(result.content[0].text, /npm run login/);
+  assert.match(result.content[0].text, /m365-setup/);
+});
+
+test('session replacement refreshes tools even without changing the saved selection', async t => {
+  const { dir, client } = await server(t, { ...starter(), mode: 'live' });
+  const changed = Promise.withResolvers();
+  client.setNotificationHandler('notifications/tools/list_changed', () => changed.resolve());
+  const folder = join(dir, 'plugin-data', 'microsoft365');
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(join(folder, 'msal.dpapi'), 'synthetic-cache-marker');
+  const limit = setTimeout(() => changed.reject(new Error('Missing account refresh')), 12000);
+  try { await changed.promise; } finally { clearTimeout(limit); }
+  const result = await client.callTool({ name: 'setup-preview', arguments: {} });
+  assert.equal(JSON.parse(result.content[0].text).localSessionPresent, true);
+  assert.doesNotMatch(JSON.stringify(result), /synthetic-cache-marker/);
 });
 
 test('local setup previews saved scopes before login without exposing IDs or enabling operations', async t => {
@@ -124,12 +144,12 @@ test('local setup previews saved scopes before login without exposing IDs or ena
   saveSettings(dir, { ...config, tools: [...config.tools, 'create-draft-email'] });
   assert.deepEqual(JSON.parse((await preview({})).content[0].text).requestedDelegatedScopes,
     ['Calendars.Read', 'Mail.ReadWrite']);
-  assert.equal((await client.callTool({ name: 'create-draft-email', arguments: {} })).isError, true);
+  assert.ok((await client.listTools()).tools.some(tool => tool.name === 'create-draft-email'));
   saveSettings(dir, { ...config, tools: [] });
   assert.equal((await preview({})).isError, true);
 });
 
-test('blank custom IDs allow setup only, including after correction until restart', async t => {
+test('blank custom IDs allow setup only, then refresh discovery when corrected', async t => {
   const config = { ...starter(), mode: 'live', client: 'custom', selection: 'All 59 (send + delete)' };
   const { dir, client } = await server(t, config);
   assert.deepEqual((await client.listTools()).tools.map(tool => tool.name), ['setup-preview']);
@@ -152,9 +172,17 @@ test('blank custom IDs allow setup only, including after correction until restar
   const partial = await inspect();
   assert.deepEqual(partial.invalidIds, ['clientId']);
   assert.doesNotMatch(JSON.stringify(partial), /11111111|private-value/);
+  const changed = Promise.withResolvers();
+  client.setNotificationHandler('notifications/tools/list_changed', () => changed.resolve());
   saveSettings(dir, { ...config, tenantId: id, clientId: id });
+  const limit = setTimeout(() => changed.reject(new Error('Missing tools/list_changed')), 12000);
+  try { await changed.promise; } finally { clearTimeout(limit); }
   assert.deepEqual((await inspect()).invalidIds, []);
-  await blocked('list-mail-messages');
+  const names = (await client.listTools()).tools.map(tool => tool.name);
+  assert.equal(names.length, 61);
+  assert.ok(names.includes('manage-account') && names.includes('list-mail-messages'));
+  const read = await client.callTool({ name: 'list-mail-messages', arguments: {} });
+  assert.match(read.content[0].text, /m365-setup/);
 });
 
 test('no local or Graph tools when all switches are off', async t => {
@@ -171,7 +199,7 @@ test('all preset keeps demo immutable and switching to None revokes existing cal
   assert.match(send.content[0].text, /No changes/);
   saveSettings(dir, { ...config, selection: 'None' });
   const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
-  assert.match(stale.content[0].text, /Disable and re-enable/);
+  assert.match(stale.content[0].text, /disabled/);
 });
 
 test('cancellation, forged approvals and stale settings stop requests before dispatch', async () => {

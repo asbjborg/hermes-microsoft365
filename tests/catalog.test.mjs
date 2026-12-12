@@ -120,6 +120,7 @@ test('every curated operation reaches its expected route on a loopback Graph stu
   for (const { name, risk } of catalog) {
     const endpoint = byName.get(name);
     const tool = surface(connection.tools.find(t => t.name === name), session.mode);
+    assert.equal(tool.annotations.destructiveHint, risk === 'delete' || risk === 'send' || name.startsWith('update-'));
     assert.ok(!Object.hasOwn(tool.inputSchema.properties, 'confirm'));
     const args = { ...inputs[name] };
     const expected = endpoint.pathPattern.replace(/\{([^}]+)\}/g, (_, key) => {

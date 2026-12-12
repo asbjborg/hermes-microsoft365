@@ -1,6 +1,6 @@
 # Sign in and test Microsoft 365
 
-Start with the [offline demo](../README.md#try-it-in-powershell). The commands here run from the checkout in an interactive Windows terminal.
+Start with the [Windows installer](../README.md#start-in-hermes-desktop-canary). Use the same local Hermes agent throughout setup.
 
 ## Choose a client
 
@@ -10,15 +10,34 @@ Start with just the three starter operations. The app registration, administrato
 **Custom public client** gives your organization control of the registration. Use a dedicated test app and account where possible.
 
 1. Ask the app owner for an approved [Entra registration](https://learn.microsoft.com/graph/auth-register-app-v2). For one organization, choose a single tenant.
-2. Enable [public client flows](https://learn.microsoft.com/entra/identity-platform/msal-client-applications) under Authentication for device sign-in.
+2. For [system browser sign-in](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-desktop-app-registration), add **Authentication → Add a platform → Mobile and desktop applications → http://localhost**.
+   For device sign-in, enable [public client flows](https://learn.microsoft.com/entra/identity-platform/msal-client-applications) under Authentication.
 3. Review the [delegated Microsoft Graph permissions](permissions.md) against the native switch descriptions. Request any required administrator consent through your normal process.
 4. Copy the **Directory (tenant) ID** and **Application (client) ID** from Overview. Both must be GUIDs.
 5. In Hermes plugin settings, select `live` and `custom`. Enter both IDs and save.
 
-Do not create a client secret. This plugin uses the [device authorization flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code).
+Do not create a client secret. Browser sign-in uses MSAL with PKCE and a temporary loopback listener.
+Built-in sign-in uses the [device authorization flow](https://learn.microsoft.com/entra/identity-platform/v2-oauth2-device-code).
 It does not accept application credentials, pasted tokens or tenant-wide application permissions.
 
 ## Sign in locally
+
+Select **m365-setup** from the chat skill list. Use one of these requests.
+
+| Request | What happens |
+| --- | --- |
+| Sign in with Microsoft | Windows shows the profile, application and permissions before opening Microsoft. |
+| Use device sign-in | A private dialog shows the code. Enter it on Microsoft's page. |
+| Show my saved account | Windows shows the identity locally. Chat receives no account name. |
+| Switch account | Sign in again. Confirm the new identity before replacing the previous session. |
+| Disconnect | Approve local session removal. Microsoft consent remains. |
+
+Keep the dialog open during device sign-in. Cancel unexpected prompts. Check the publisher and account before granting consent.
+Return to Windows and select **Use account**. The plugin saves the session only after confirmation.
+The account tool requires live mode, valid settings and at least one operation. Sign-in expires after 165 seconds.
+The plugin checks for changes every two seconds. Discovery can take longer. Use a fresh chat after switching accounts.
+
+### Optional terminal alternative
 
 ```powershell
 npm.cmd run doctor
@@ -32,7 +51,7 @@ The Microsoft authentication library also requests `openid`, `profile` and `offl
 The plugin checks the Graph scopes Microsoft reports. For custom apps, it accepts Entra's default delegated `User.Read` if returned.
 You do not need to add it. Missing scopes and all other extra Graph permissions block access.
 The terminal lists missing permissions and recognized unexpected permissions. Review these names before changing the registration.
-Changing the client, tenant or requested scopes requires another sign-in. [Refresh the plugin](hermes.md#diagnose-missing-tools) after changing tools or signing in.
+Changing the client, tenant or requested scopes requires another sign-in. See [missing tools](hermes.md#diagnose-missing-tools) if discovery stalls.
 
 ## First live checks
 
@@ -71,16 +90,16 @@ Each profile keeps its own session under `plugin-data\microsoft365`.
 | Dependencies missing or unexpected version | Run `npm.cmd ci --ignore-scripts --omit=optional` and `npm.cmd run doctor`. |
 | Settings missing | Check the selected agent and the enabled plugin. Use `hermes-canary.exe plugins config microsoft365` to inspect native settings. |
 | Invalid settings | Check the two ID fields for custom sign-in. Verify that Hermes can load the agent configuration. |
-| Preferences changed | Refresh the plugin and open a new chat. |
+| Preferences changed | Wait a few seconds and open a new chat. |
 | Profile busy | Retry after other operations finish. If a crash left `update.lock`, close all plugin processes before removing that file. |
 | Sign-in blocked | Check the selected app, public client flow, admin consent and Conditional Access. Do not weaken tenant policy. |
 | Grant differs from the preview | Review existing consent. Retry with a dedicated public client limited to the required Graph permissions. |
-| Session expired, wrong account or unreadable cache | Run `npm.cmd run logout`, sign in again and refresh the plugin. |
+| Session expired, wrong account or unreadable cache | Ask **m365-setup** to disconnect, then sign in again. |
 | Graph 403 or missing resource | Verify access in Microsoft 365, the selected mailbox, meeting policies, permissions and resource IDs. |
 | Graph 412 or uncertain write outcome | Read the target again. Review the new ETag and contents before any retry. |
 | Missing tools | Follow the [Hermes profile checks](hermes.md#diagnose-missing-tools). |
 
-Set **Connection** to `demo` in Hermes plugin settings. Save and refresh the plugin.
+Set **Connection** to `demo` in Hermes plugin settings. Save and open a new chat.
 Switching modes keeps the local session. Run `npm.cmd run logout` to remove it. Only Microsoft or the tenant administrator can revoke consent.
 
 ## Verification

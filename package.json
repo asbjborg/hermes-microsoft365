@@ -1,6 +1,6 @@
 {
   "name": "hermes-microsoft365",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "A delegated Microsoft 365 integration for Hermes Agent",
   "type": "module",
