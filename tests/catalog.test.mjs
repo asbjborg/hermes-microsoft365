@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import endpoints from '@softeria/ms-365-mcp-server/dist/endpoints.json' with { type: 'json' };
+import { approvalGate } from '../lib/approval.mjs';
 import { execute } from '../lib/bridge.mjs';
 import { catalog, scopes, starter } from '../lib/config.mjs';
 import { surface } from '../lib/policy.mjs';
@@ -115,7 +116,7 @@ test('every curated operation reaches its expected route on a loopback Graph stu
   t.after(() => graph.close());
   const connection = await startUpstream(all, 'synthetic', `http://127.0.0.1:${graph.address().port}`);
   t.after(() => connection.close());
-  // Exercise the plugin's write policy with synthetic approval and a loopback-only Graph origin.
+  const gate = approvalGate();
   const session = { mode: 'live', upstream: connection, account: 'demo@example.invalid' };
   const signal = new AbortController().signal;
   for (const { name, risk } of catalog) {
@@ -134,14 +135,25 @@ test('every curated operation reaches its expected route on a loopback Graph stu
       assert.equal(JSON.parse(refused.content[0].text).error, 'confirmation_required', name);
       assert.equal(requests.length, 0, name);
     }
-    let approvals = 0;
-    const result = await execute(tool, args, session, (operation, payload) => {
-      assert.equal(operation.name, name);
-      assert.deepEqual(payload, args);
-      approvals++;
-      return true;
-    }, () => {}, signal);
-    assert.equal(approvals, risk === 'read' ? 0 : 1, name);
+    const run = mcpReq => execute(tool, args, session, gate, () => {}, signal, { mcpReq, revision: 'test' });
+    let result;
+    if (risk === 'read') {
+      result = await run();
+    } else {
+      const fresh = { requestState: () => undefined };
+      const respond = (card, decision) => run({
+        requestState: () => card.requestState,
+        inputResponses: { review: { action: 'accept', content: { decision } } }
+      });
+      const cancelled = await run(fresh);
+      assert.equal(cancelled.resultType, 'input_required', name);
+      await assert.rejects(respond(cancelled, 'cancel'), /No approval/, name);
+      const card = await run(fresh);
+      assert.equal(card.resultType, 'input_required', name);
+      assert.equal(requests.length, 0, name);
+      result = await respond(card, 'approve');
+      await assert.rejects(respond(card, 'approve'), /no longer matches/, name);
+    }
     assert.ok(!result.isError, name);
     assert.equal(requests.length, 1, name);
     const req = requests.pop();
@@ -163,6 +175,27 @@ test('every curated operation reaches its expected route on a loopback Graph stu
     }
     if (name === 'get-meeting-transcript-content') {
       assert.match(JSON.parse(result.content[0].text).rawResponse, /^WEBVTT/);
+    }
+    if (['send-chat-message', 'send-channel-message', 'reply-to-channel-message'].includes(name)) {
+      for (const contentType of ['Text', 'HTML']) {
+        const content = 'Keep Text and HTML unchanged';
+        const body = { body: { contentType, content } };
+        const expectedBody = { body: { contentType: contentType.toLowerCase(), content } };
+        let reviewed;
+        const sent = await execute(tool, { ...args, body }, session, (_, payload) => {
+          reviewed = payload;
+          return true;
+        }, () => {}, signal);
+        assert.ok(!sent.isError, name + ' ' + sent.content[0].text);
+        assert.deepEqual(reviewed, { ...args, body: expectedBody });
+        assert.equal(body.body.contentType, contentType);
+        assert.equal(requests.length, 1);
+        assert.deepEqual(JSON.parse(requests.pop().data), expectedBody);
+      }
+      assert.match(tool.inputSchema.properties.body.description, /lowercase text or html/);
+      await assert.rejects(execute(tool, { ...args, body: { body: { contentType: 'rtf' } } }, session,
+        () => assert.fail('invalid format reached approval'), () => {}, signal), /contentType/);
+      assert.equal(requests.length, 0);
     }
   }
 

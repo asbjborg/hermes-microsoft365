@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.9.5 · Teams message approvals
+
+- Normalize text and HTML formats before reviewing Teams chat messages, channel posts and replies.
+- Test cancellation, single approval and replay rejection for every write against a local Graph simulator.
+
 ## 0.9.4 · Calendar approvals
 
 - Show “Create appointment once” when a new event has an explicit empty attendee list. Keep the notification warning for updates.

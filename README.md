@@ -1,6 +1,6 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 0.9.4 · Windows preview** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
+**Version 0.9.5 · Windows preview** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
 The starter enables three reads. Live writes require a one-time decision on a Hermes card.
