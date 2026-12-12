@@ -10,17 +10,22 @@ Answer a specific question directly. Stop after a permission review unless the u
 
 ## Start with the saved selection
 
-Use Hermes tool search if needed. Call only `mcp__m365__setup_preview` with `{}`.
+Use Hermes tool search for `setup_preview` if needed. Call only `mcp__m365__setup_preview` with `{}`.
+If unavailable, say the saved settings are unverified. Never infer demo mode or selections from previous chats or visible tools.
 This local check needs no sign-in. Never use a shell, read profile files, change settings or call Graph during setup.
 Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or full logs.
 
-- Show the saved mode, client, Tool selection, effective operation count and any enabled writes, sends or deletes.
+- Show the saved mode, client, Tool selection, `operationCount` and any selected writes, sends or deletes.
+- If `invalidIds` lists fields, explain that setup is available and Graph access is blocked.
+  Identify the missing or invalid IDs by name. The permission list is still valid for planning.
+  For a bare invocation, ask whether the user already has an Entra app registration. Then guide custom setup below.
+  After saving both valid IDs, restart Hermes and open a new chat.
 - For a permission request, print `requestedDelegatedScopes` verbatim, one per line in a copyable block.
   Explain which switches need each scope. A broader permission can cover several reads.
   Keep the combined list intact. Do not add scopes from individual switches.
 - Label these as requested delegated Microsoft Graph permissions. The preview cannot verify grants, account access or tenant policy.
   In demo mode they describe a future live connection. Flag administrator consent and access notes from selected operations.
-- If invoked without a question, offer three choices after the summary. **Try the demo**, **Connect an account**, or **Review permissions**.
+- If invoked without a question and the IDs are valid, offer **Try the demo**, **Connect an account**, or **Review permissions**.
 
 If the tool is missing, check the selected agent and enabled plugin in **Settings → Plugins → microsoft365**.
 **None** or **Manual** with every switch off hides all tools. Suggest **Manual** with one intended read, saving and restarting Hermes.

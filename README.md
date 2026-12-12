@@ -65,6 +65,10 @@ It returns switch details, mode, client type and combined permissions to the cha
 It cannot change settings, contact Microsoft or verify consent. Leave at least one operation enabled to use the preview.
 With the defaults, expect three reads and two permissions, `Calendars.Read` and `Mail.Read`.
 
+You can select **custom** before creating an Entra app. Save your selection, restart Hermes and open a new chat.
+With missing or invalid IDs, only the local preview is available. It identifies the fields to complete without returning their values.
+After saving both valid IDs, restart Hermes to load the selected operations. Live access also requires sign-in.
+
 ## Connect a real account
 
 1. In the plugin settings, set **Connection** to `live`. Choose **Starter** for the three default reads.

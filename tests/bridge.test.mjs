@@ -129,6 +129,34 @@ test('local setup previews saved scopes before login without exposing IDs or ena
   assert.equal((await preview({})).isError, true);
 });
 
+test('blank custom IDs allow setup only, including after correction until restart', async t => {
+  const config = { ...starter(), mode: 'live', client: 'custom', selection: 'All 59 (send + delete)' };
+  const { dir, client } = await server(t, config);
+  assert.deepEqual((await client.listTools()).tools.map(tool => tool.name), ['setup-preview']);
+  const inspect = async () => JSON.parse((await client.callTool({ name: 'setup-preview', arguments: {} })).content[0].text);
+  const report = await inspect();
+  assert.deepEqual(report.invalidIds, ['tenantId', 'clientId']);
+  assert.equal(report.operationCount, 59);
+  assert.equal(report.requestedDelegatedScopes.length, 18);
+  assert.equal(report.mode, 'live');
+  assert.equal(report.client, 'custom');
+  const blocked = async name => {
+    const result = await client.callTool({ name, arguments: {} });
+    assert.equal(result.isError, true);
+    assert.match(result.content[0].text, /Setup only/);
+  };
+  await blocked('list-mail-messages');
+  await blocked('send-mail');
+  const id = '11111111-1111-1111-1111-111111111111';
+  saveSettings(dir, { ...config, tenantId: id, clientId: 'private-value' });
+  const partial = await inspect();
+  assert.deepEqual(partial.invalidIds, ['clientId']);
+  assert.doesNotMatch(JSON.stringify(partial), /11111111|private-value/);
+  saveSettings(dir, { ...config, tenantId: id, clientId: id });
+  assert.deepEqual((await inspect()).invalidIds, []);
+  await blocked('list-mail-messages');
+});
+
 test('no local or Graph tools when all switches are off', async t => {
   const { client } = await server(t, { ...starter(), tools: [] });
   assert.deepEqual((await client.listTools()).tools, []);

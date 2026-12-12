@@ -13,6 +13,7 @@ import { fields } from './profile.mjs';
 
 assert.equal(process.platform, 'win32', 'Run this test on a Windows machine with Hermes Canary.');
 const root = resolve(import.meta.dirname, '..');
+const setupOnly = process.argv.includes('--setup-only');
 const aliases = join(process.env.USERPROFILE, 'AppData', 'Local', 'Microsoft', 'WindowsApps');
 const cli = join(aliases, 'hermes-canary.exe');
 const profile = mkdtempSync(join(tmpdir(), 'M365 Canary '));
@@ -54,7 +55,8 @@ const model = createServer(async (req, res) => {
     message.content = 'Fixture received.';
   } else if (replies.length === 1) {
     preview = JSON.stringify(replies[0].content);
-    message.tool_calls = [{
+    if (setupOnly) message.content = 'Preview received.';
+    else message.tool_calls = [{
       id: 'call_demo', type: 'function',
       function: { name: 'mcp__m365__list_mail_messages', arguments: '{}' }
     }];
@@ -93,7 +95,8 @@ try {
   writeFileSync(join(env.HERMES_HOME, 'config.yaml'), JSON.stringify({
     _config_version: 57,
     plugins: { entries: { microsoft365: { settings: {
-      ...fields({ ...starter(), tools: ['list-mail-messages'] }), selection: 'All 59 (send + delete)'
+      ...fields({ ...starter(), tools: ['list-mail-messages'] }), selection: 'All 59 (send + delete)',
+      ...(setupOnly ? { mode: 'live', client: 'custom' } : {})
     } } } },
     model: { provider: 'custom', default: 'local-fixture', base_url: url, context_length: 128000 },
     tools: { tool_search: { enabled: 'off' } },
@@ -109,24 +112,34 @@ try {
   assert.match(native, /List and search my mail: on/);
   assert.match(native, /Read a message: off/);
   console.log('Canary exposes all 64 native settings with the expected selections.');
-  const report = await run(process.execPath, join(root, 'bin', 'doctor.mjs'));
-  assert.match(report, /59 selected tools matched/);
-  assert.match(report, /Mail.Send/);
+  if (!setupOnly) {
+    const report = await run(process.execPath, join(root, 'bin', 'doctor.mjs'));
+    assert.match(report, /59 selected tools matched/);
+    assert.match(report, /Mail.Send/);
+  }
   console.log(await run(cli, 'plugins', 'doctor', 'microsoft365', '--ci'));
   console.log(await run(cli, 'chat', '--provider', 'custom',
     '--base-url', url,
     '--model', 'local-fixture', '--api-key', 'fixture', '--max-turns', '3',
     '--toolsets', 'm365', '--skills', 'microsoft365:m365-setup,microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up',
-    '--query', 'Preview permissions, then read my demo inbox.'));
-  const expected = catalog.map(entry => 'mcp__m365__' + entry.name.replaceAll('-', '_'));
+    '--query', setupOnly ? 'Preview permissions.' : 'Preview permissions, then read my demo inbox.'));
+  const expected = setupOnly ? [] : catalog.map(entry => 'mcp__m365__' + entry.name.replaceAll('-', '_'));
   assert.deepEqual(discovered.sort(), [...expected, 'mcp__m365__setup_preview'].sort());
   assert.match(preview, /requestedDelegatedScopes/);
   assert.match(preview, /All 59/);
   assert.match(preview, /Mail.Send/);
-  assert.match(result, /DEMO/);
-  assert.match(result, /Harbor/);
+  if (setupOnly) {
+    assert.match(preview, /tenantId/);
+    assert.match(preview, /clientId/);
+    assert.match(preview, /live/);
+    assert.match(preview, /custom/);
+  } else {
+    assert.match(result, /DEMO/);
+    assert.match(result, /Harbor/);
+  }
   assert(skillsLoaded, 'Hermes did not load all four skills.');
-  console.log('Canary loaded all four skills, previewed permissions and read the synthetic inbox.');
+  console.log(setupOnly ? 'Canary exposed only setup preview with blank custom IDs.' :
+    'Canary loaded all four skills, previewed permissions and read the synthetic inbox.');
 } finally {
   model.close();
   // Wait for this test's gateway to release its files before removing the Windows profile.

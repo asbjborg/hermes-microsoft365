@@ -60,6 +60,8 @@ Run `node tests/hermes.mjs` after installing the dependencies. Allow about two m
 The test uses temporary homes for Hermes and Microsoft 365. It uses separate gateway locks, a loopback model and synthetic mail.
 It checks installation, plugin discovery, native settings, all four skills, the local permission preview, all 59 demo operations and removal.
 Tool Search stays off in this test so it can inspect the exact list that reaches the model.
+Run `node tests/hermes.mjs --setup-only` to test **live** and **custom** with both IDs blank.
+The test verifies that only the local preview reaches the model and reports the missing fields.
 This tests the Canary CLI and gateway. The Desktop window and interactive sign-in still need a user check.
 
 ## Disable or remove
