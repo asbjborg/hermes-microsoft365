@@ -37,6 +37,30 @@ Return to Windows and select **Use account**. The plugin saves the session only 
 The account tool requires live mode, valid settings and at least one operation. Sign-in expires after 165 seconds.
 The plugin checks for changes every two seconds. Discovery can take longer. Use a fresh chat after switching accounts.
 
+## Multiple accounts
+
+Start with `primary`. In **m365-setup**, ask to add `lab`. Choose a registration and sign-in method.
+Use a neutral alias of 1–31 lowercase letters, digits or hyphens. Start with a letter. Aliases cannot contain email addresses.
+Setup returns aliases to the model. Ask to show an alias to check its identity privately in Windows.
+
+| Registration for the new alias | What to enter |
+| --- | --- |
+| Profile | Reuse the current app. A single-tenant app limits which accounts can sign in. |
+| Built-in | Use the private device code from Windows. |
+| Custom | Enter the new tenant and client IDs locally. Use browser or device sign-in. |
+
+Profile settings control the primary registration. Each additional alias keeps its registration from sign-in.
+To change an additional registration, disconnect that alias and add it again.
+All aliases share the same operation list. A changed scope set requires fresh sign-in for each affected alias.
+Use separate agents for different tool policies. The model can see results from all accounts in this agent.
+
+With multiple sessions, specify an alias on every request. A single additional account still needs its alias after disconnecting primary.
+Calls run sequentially. Each account has separate upstream processes for enabled reads and changes, started on demand.
+A shared mailbox is a resource accessed through an authorized alias. It does not need its own sign-in.
+
+Ask setup to disconnect one alias at a time before uninstalling. Approve only the intended alias.
+Terminal login and logout target `primary` only.
+
 ### Optional terminal alternative
 
 ```powershell
@@ -78,9 +102,9 @@ Only Hermes writes these settings. The bridge reads them for discovery and check
 Hermes passes the active profile in `HERMES_HOME`. Without that variable, terminal commands use `hermes-canary.exe config path`.
 For another agent or stable Hermes, set `HERMES_HOME` in PowerShell to that agent's configuration directory before running account commands.
 
-Each profile keeps its own session under `plugin-data\microsoft365`.
+Each profile keeps its sessions under `plugin-data\microsoft365`.
 
-- `msal.dpapi` contains the Microsoft library's token cache. [Windows DPAPI](https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata) protects it for the current Windows user.
+- `msal.dpapi` holds the primary token cache. Each additional account uses `account-<alias>.dpapi` for its cache and registration. [Windows DPAPI](https://learn.microsoft.com/dotnet/api/system.security.cryptography.protecteddata) protects it for the current Windows user.
 - Programs running under the same Windows identity can access that user's data. Protect the checkout, profile, model provider and desktop session.
 - The bridge gives the pinned child process a short-lived access token through [Softeria's token interface](https://github.com/Softeria/ms-365-mcp-server#3-bring-your-own-token-byot).
   It renews access through MSAL. It never gives the refresh token to Softeria.
@@ -97,10 +121,11 @@ Each profile keeps its own session under `plugin-data\microsoft365`.
 | Session expired, wrong account or unreadable cache | Ask **m365-setup** to disconnect, then sign in again. |
 | Graph 403 or missing resource | Verify access in Microsoft 365, the selected mailbox, meeting policies, permissions and resource IDs. |
 | Graph 412 or uncertain write outcome | Read the target again. Review the new ETag and contents before any retry. |
+| Graph 429, 503 or 504 | Wait before another read. Check the Microsoft app if failures persist. Never repeat an uncertain change automatically. |
 | Missing tools | Follow the [Hermes profile checks](hermes.md#diagnose-missing-tools). |
 
 Set **Connection** to `demo` in Hermes plugin settings. Save and open a new chat.
-Switching modes keeps the local session. Run `npm.cmd run logout` to remove it. Only Microsoft or the tenant administrator can revoke consent.
+Switching modes keeps saved sessions. Disconnect individual aliases in live mode. Only Microsoft or the tenant administrator can revoke consent.
 
 ## Verification
 

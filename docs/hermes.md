@@ -41,7 +41,7 @@ The model may discover tools through Hermes tool search.
 
 ## Diagnose missing tools
 
-Version 0.3 checks saved settings and the local session automatically. It sends MCP `notifications/tools/list_changed` after rebuilding the available operations.
+The plugin checks saved settings and local sessions automatically. It sends MCP `notifications/tools/list_changed` after rebuilding the available operations.
 An existing conversation can retain its original tools. Wait a few seconds, then try a new chat.
 Reopening Desktop can reconnect to a gateway that still runs the previous plugin code.
 Run the double-click installer to reload a linked checkout, or use these CLI recovery steps.
@@ -80,7 +80,7 @@ npm.cmd run demo
 
 Run `node tests/hermes.mjs` after installing the dependencies. Allow about two minutes.
 The test uses temporary homes for Hermes and Microsoft 365. It uses separate gateway locks, a loopback model and synthetic mail.
-It checks installation, plugin discovery, native settings, all four skills, the local permission preview, all 59 demo operations and removal.
+It checks installation, plugin discovery, native settings, all ten skills, the local permission preview, all 59 demo operations and removal.
 Tool Search stays off in this test so it can inspect the exact list that reaches the model.
 Run `node tests/hermes.mjs --setup-only` to test **live** and **custom** with both IDs blank.
 The test checks preview-only discovery, then supplies synthetic IDs and verifies the gateway registers account and calendar tools without a restart.
@@ -88,6 +88,7 @@ This tests the Canary CLI and gateway. The Desktop window and interactive sign-i
 
 ## Disable or remove
 
+Disconnect any unwanted aliases through **m365-setup** before removal.
 Run `hermes-canary.exe plugins disable microsoft365` to pause the integration.
 To remove the checkout junction, run these commands from its original directory.
 
@@ -97,5 +98,5 @@ To remove the checkout junction, run these commands from its original directory.
 ```
 
 Restart Desktop. The script disables the plugin and removes only the matching junction.
-It leaves your checkout and account settings in place. Use `npm run logout` to clear the local session.
+It leaves your checkout and account settings in place. Use `npm run logout` to clear only the primary session.
 If installation stopped after creating the junction, retry the installer or use the same removal command.

@@ -4,8 +4,8 @@ import { profile, readSettings, scopes, SetupError } from '../lib/config.mjs';
 try {
   const dir = profile();
   if (process.argv[2] === 'logout') {
-    logout(dir);
-    console.log('Removed the local session. Tenant consent remains unchanged.');
+    logout(dir, 'primary');
+    console.log('Removed the primary session. Tenant consent remains unchanged.');
   } else if (process.argv[2] === 'login') {
     if (!process.stdout.isTTY || !process.stdin.isTTY) throw new SetupError('Run login in an interactive Windows terminal.');
     const settings = readSettings(dir);
@@ -15,7 +15,7 @@ try {
     }
     console.log('Use only the code shown in this terminal. Do not share it.');
     await login(dir, settings, response => console.log(response.message));
-    console.log('Signed in. Try a small read in a new chat.');
+    console.log('Signed in as primary. Try a small read in a new chat.');
   } else {
     throw new SetupError('Use npm run login or npm run logout.');
   }

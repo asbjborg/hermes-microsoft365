@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { bridge } from '../lib/bridge.mjs';
 import { setupPreview, setupTool } from '../lib/setup.mjs';
 import { accountTool, desktop, manageAccount } from '../lib/account.mjs';
-import { cacheRevision } from '../lib/auth.mjs';
+import { aliases, cacheName, cacheRevision, storage } from '../lib/auth.mjs';
 import { profile, readSetup, SetupError, version } from '../lib/config.mjs';
 
 async function main() {
@@ -23,16 +23,16 @@ async function main() {
 
   // Hermes can keep the same stdio process alive across Desktop restarts.
   function stamp() {
-    return ['config.yaml', 'plugin-data/microsoft365/msal.dpapi'].map(name => {
-      const file = statSync(join(dir, name), { bigint: true, throwIfNoEntry: false });
-      return file ? [file.ino, file.size, file.mtimeNs].join(':') : '-';
+    return [join(dir, 'config.yaml'), ...aliases(dir).map(a => join(storage(dir), cacheName(a)))].map(name => {
+      const file = statSync(name, { bigint: true, throwIfNoEntry: false });
+      return file ? [name, file.ino, file.size, file.mtimeNs].join(':') : '-';
     }).join('/');
   }
   async function refresh() {
     const files = stamp();
     if (current && current.files === files) return;
     const setup = readSetup(dir);
-    const key = setup.revision + ':' + cacheRevision(dir);
+    const key = JSON.stringify([setup.revision, aliases(dir).map(a => [a, cacheRevision(dir, a)])]);
     if (current && current.key === key) {
       current.files = files;
       return;

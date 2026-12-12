@@ -124,6 +124,18 @@ test('session replacement refreshes tools even without changing the saved select
   const result = await client.callTool({ name: 'setup-preview', arguments: {} });
   assert.equal(JSON.parse(result.content[0].text).localSessionPresent, true);
   assert.doesNotMatch(JSON.stringify(result), /synthetic-cache-marker/);
+  writeFileSync(join(folder, 'account-lab.dpapi'), 'second-synthetic-cache');
+  const list = async () => (await client.listTools()).tools.find(t => t.name === 'list-mail-messages').inputSchema;
+  const schema = await list();
+  assert.ok(schema.required.includes('accountAlias'));
+  assert.deepEqual(schema.properties.accountAlias.enum, ['lab', 'primary']);
+  const setup = await client.callTool({ name: 'setup-preview', arguments: {} });
+  assert.deepEqual(JSON.parse(setup.content[0].text).accountAliases, ['lab', 'primary']);
+  const read = () => client.callTool({ name: 'list-mail-messages', arguments: {} });
+  assert.match((await read()).content[0].text, /accountAlias/);
+  rmSync(join(folder, 'msal.dpapi'));
+  assert.deepEqual((await list()).properties.accountAlias.enum, ['lab']);
+  assert.match((await read()).content[0].text, /accountAlias/);
 });
 
 test('local setup previews saved scopes before login without exposing IDs or enabling operations', async t => {

@@ -78,7 +78,7 @@ const model = createServer(async (req, res) => {
     }];
   } else {
     const prompt = JSON.stringify(body.messages);
-    skillsLoaded = ['Microsoft 365 setup', 'Morning briefing', 'Meeting brief', 'Follow up on a request'].every(title => prompt.includes(title));
+    skillsLoaded = ['Microsoft 365 setup', 'Morning briefing', 'Meeting brief', 'Follow up on a request', 'Inbox triage', 'Find meeting times', 'Find project material', 'Meeting transcript notes', 'Planner priorities', 'Weekly review'].every(title => prompt.includes(title));
     discovered = body.tools.map(tool => tool.function.name).filter(name => name.startsWith('mcp__m365__'));
     message.tool_calls = [{
       id: 'call_setup', type: 'function',
@@ -137,7 +137,7 @@ try {
   console.log(await run(cli, 'chat', '--provider', 'custom',
     '--base-url', url,
     '--model', 'local-fixture', '--api-key', 'fixture', '--max-turns', '3',
-    '--toolsets', 'm365', '--skills', 'microsoft365:m365-setup,microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up',
+    '--toolsets', 'm365', '--skills', 'microsoft365:m365-setup,microsoft365:m365-briefing,microsoft365:m365-meeting,microsoft365:m365-follow-up,microsoft365:m365-inbox,microsoft365:m365-schedule,microsoft365:m365-search,microsoft365:m365-transcript,microsoft365:m365-planner,microsoft365:m365-weekly',
     '--query', setupOnly ? 'Preview permissions.' : 'Preview permissions, then read my demo inbox.'));
   const expected = setupOnly ? [] : catalog.map(entry => 'mcp__m365__' + entry.name.replaceAll('-', '_'));
   assert.deepEqual(discovered.sort(), [...expected, 'mcp__m365__setup_preview'].sort());
@@ -157,9 +157,9 @@ try {
     assert.match(result, /DEMO/);
     assert.match(result, /Harbor/);
   }
-  assert(skillsLoaded, 'Hermes did not load all four skills.');
+  assert(skillsLoaded, 'Hermes did not load all ten skills.');
   console.log(setupOnly ? 'Canary exposed only setup preview with blank custom IDs.' :
-    'Canary loaded all four skills, previewed permissions and read the synthetic inbox.');
+    'Canary loaded all ten skills, previewed permissions and read the synthetic inbox.');
 } finally {
   model.close();
   // Wait for this test's gateway to release its files before removing the Windows profile.

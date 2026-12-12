@@ -1,5 +1,5 @@
 node_modules/
-msal.dpapi*
+*.dpapi*
 config.yaml
 plugin-data/
 update.lock

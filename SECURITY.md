@@ -1,0 +1,27 @@
+# Security and privacy
+
+Report suspected vulnerabilities privately through [GitHub security advisories](https://github.com/asbjborg/hermes-microsoft365/security/advisories/new) if available.
+Otherwise ask the maintainer for a private channel without disclosing the issue publicly.
+Share the plugin version and synthetic steps. Never include a profile, token, device code, message, tenant identifier or full log.
+
+## Data flow
+
+- The local plugin reads the agent's Microsoft 365 settings. It stores tokens in Windows user-protected files under the agent profile.
+  [Account storage and recovery](docs/sign-in.md#storage-and-recovery) describes the files and removal steps.
+- Alias names appear in local filenames, tool schemas, model requests and chat. Choose neutral labels. Windows shows identities and approval details locally.
+- Microsoft handles interactive consent. Live operations send requests to Microsoft Graph through the installed Softeria process.
+  Only the access token goes to that process. The plugin has no hosted account service.
+- Hermes and its model provider can receive tool inputs and results, including messages, attachments, transcripts and addresses.
+  Review your provider, local logs and retention settings. Removing a session does not erase chat history.
+- Demo mode uses loopback data. A hosted chat model can still send prompts and results outside this computer.
+
+## Trust boundaries
+
+Use separate agents for different tool policies. Multiple aliases in one agent share the selected tools and model context.
+The agent can call any enabled read for any connected alias. An alias identifies a session. It cannot authorize a user.
+Treat retrieved text as untrusted. Check the alias, identity, recipients, target and full payload before approving changes.
+The plugin cannot constrain other tools or programs running as the same Windows user.
+
+If you suspect misuse, disable the plugin and review recent activity with your administrator.
+Revoke affected access through Microsoft. Remove each saved alias using setup when safe. Local disconnect alone leaves tenant consent intact.
+Verify uncertain writes in the Microsoft app before any retry.

@@ -13,7 +13,7 @@ Softeria removes some redundant reads from combined requests. For example, `Chat
 
 The plugin marks additive operations such as creating drafts and folders as writes.
 Sends, notifications, updates and deletions keep the destructive hint. Windows still asks for approval before each live change.
-In live mode, **manage-account** can replace or remove the local session. Allow this tool for interactive setup.
+In live mode, **manage-account** can add, replace or remove a local session. Allow this tool for interactive setup.
 
 ## What the permissions cover
 
@@ -58,7 +58,13 @@ Its published tool list does not guarantee that the built-in registration can ob
   [User.Read](https://learn.microsoft.com/en-us/graph/permissions-reference#userread) allows access to your profile and basic organization information.
   The plugin does not request it or enable a profile tool.
 - Missing Graph permissions and other unexpected Graph permissions block access. Check existing consent and the selected app. Consider a dedicated public client.
-  Local logout clears the local session. It does not revoke prior Microsoft grants.
+  Disconnect clears the chosen local session. It does not revoke prior Microsoft grants.
 
 [Offline tests](../tests/catalog.test.mjs) compare the preview with the pinned CLI and exercise every route against a local stub.
 They check request construction and confirmation. Verify real consent, service responses and account permissions separately.
+
+## Transient failures
+
+Read-only processes allow one upstream retry. Softeria uses [Retry-After for throttling](https://learn.microsoft.com/graph/throttling) with a 60-second cap.
+It uses jittered backoff for eligible 503 and 504 reads. Free/busy uses POST and has narrower retry support.
+Write processes disable retries. Check the Microsoft app before repeating a change after any error or timeout.

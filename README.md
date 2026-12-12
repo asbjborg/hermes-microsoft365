@@ -1,19 +1,19 @@
 # Microsoft 365 for Hermes Agent
 
-**Version 0.3.0 · Windows preview** · Start with a fictional inbox and calendar. Connect a Microsoft work or school account when you are ready.
+**Version 0.9.0 · Windows preview** · Start with a fictional inbox and calendar. Connect one or more Microsoft work or school accounts when you are ready.
 
 Choose from 59 operations across Outlook, Calendar, Teams, Planner, OneDrive and SharePoint. Each operation has its own switch.
 The starter enables three reads. Live writes require approval in a separate Windows dialog.
 
 ## Start in Hermes Desktop Canary
 
-1. Install Node.js 24 or newer. Keep the checkout in a trusted local folder.
+1. Install Node.js 24 or newer. Extract the [preview ZIP](https://github.com/asbjborg/hermes-microsoft365/archive/refs/heads/codex/m365-first-release.zip) into a trusted local folder.
 2. Double-click **Install Microsoft 365.cmd**. Review the profile and folder before approving.
 3. Open a new chat. Type `/m365` and select **m365-setup**.
 4. Ask for the demo or choose [live sign-in](#connect-a-real-account).
 
 **Upgrading a linked checkout** · Finish pending calls and run the same installer once to reload the plugin.
-Your saved switches and account stay in place. Subsequent settings and session changes refresh automatically.
+Your saved switches and accounts stay in place. Subsequent settings and session changes refresh automatically.
 
 The installer uses Windows PowerShell internally and downloads locked npm dependencies on first installation.
 No typed commands are needed. Hermes Market installation from the default branch remains unverified.
@@ -74,7 +74,7 @@ Type `/m365` and select **m365-setup**. You can also use the full command.
 > /microsoft365:m365-setup What delegated permissions do my saved switches request? Which switches would I need for Teams transcripts?
 
 The local `setup-preview` tool reads the current agent's saved selection, even before sign-in.
-It returns switch details, mode, client type and combined permissions to the chat model. It omits IDs and credentials.
+It returns saved live aliases, switch details, mode, client type and combined permissions to the chat model. It omits IDs and credentials.
 It cannot change settings, contact Microsoft or verify consent. Leave at least one operation enabled to use the preview.
 With the defaults, expect three reads and two permissions, `Calendars.Read` and `Mail.Read`.
 
@@ -93,12 +93,35 @@ After saving both valid IDs, the plugin loads your selected operations. Live acc
 Custom browser sign-in requires a desktop redirect of `http://localhost`. For an existing device-only registration, ask for **device sign-in**.
 Built-in sign-in uses a private code in Windows. Enter it only at Microsoft. Keep codes out of chat.
 
-Ask **m365-setup** to show your account privately, switch accounts or disconnect. Switching replaces the current profile's saved session after confirmation.
+Ask **m365-setup** to show your account privately, add an account or disconnect one alias.
 **Connections** controls the local MCP server. Its Connected badge does not verify Graph access.
 
 Add one service at a time. Sign in again after changing the client, tenant or scope list.
 
 [Sign-in, live checks and recovery](docs/sign-in.md) · [Graph permissions and limits](docs/permissions.md)
+
+## Use two accounts in one agent
+
+Your existing account stays signed in as `primary`. Use **m365-setup** in the same agent.
+
+> Add another account called lab with its own custom registration. Keep primary connected. Use device sign-in.
+
+Choose the profile registration to reuse the current app, or select a different built-in or custom registration.
+Enter any new IDs in the Windows dialog. Use neutral aliases. Aliases appear in chat and local filenames.
+Review the permissions for the new account. Check the identity in Windows before you select **Use account**.
+
+![Local custom registration dialog with fictional profile and empty ID fields](docs/images/registration.png)
+
+In a new chat, try these requests.
+
+> Show my next meeting for lab. Read only.
+
+> Compare tomorrow’s calendar for primary and lab. Keep the results separate. Do not book anything.
+
+With multiple accounts, each Graph request needs an explicit alias. Unknown aliases fail.
+The setup skill can show, renew, replace or disconnect one alias at a time.
+All aliases share the agent’s tool selection and model context. Use separate agents for different access policies.
+See [account controls](docs/sign-in.md#multiple-accounts) for scope changes and removal.
 
 ## What to try next
 
@@ -112,15 +135,27 @@ Add one service at a time. Sign in again after changing the client, tenant or sc
 | OneDrive | Locate the project brief and give me its web link. |
 | SharePoint | Find a site, browse its lists and show the fields on one item. |
 
-The included skills are [m365-setup](skills/m365-setup/SKILL.md), [m365-briefing](skills/m365-briefing/SKILL.md), [m365-meeting](skills/m365-meeting/SKILL.md) and [m365-follow-up](skills/m365-follow-up/SKILL.md).
-Load them in Hermes with the `microsoft365:` prefix.
+Type `/m365` to choose from [ten skills](skills). Use the full `microsoft365:` prefix when needed.
+
+| Goal | Skills |
+| --- | --- |
+| Connect accounts and review access | m365-setup |
+| Prepare for the day or week | m365-briefing, m365-weekly |
+| Review mail and draft responses | m365-inbox, m365-follow-up |
+| Prepare and schedule meetings | m365-meeting, m365-schedule |
+| Extract decisions and review work | m365-transcript, m365-planner |
+| Find mail, discussions and files | m365-search |
+
+The offline approval example uses fictional data.
+
+![Windows review of a fictional reply draft](docs/images/draft.png)
 
 ## Limits and safety
 
-- This version supports one delegated work or school account per plugin profile in Microsoft's global cloud.
+- This version supports delegated work or school accounts in Microsoft's global cloud.
 - Your tenant can restrict the built-in app, device sign-in, shared mail and transcripts. A custom client still needs consent.
 - Each live change, invitation, deletion or send requires a fresh Windows approval. Cancel unexpected prompts. Demo mode rejects writes.
-- Generic Graph requests, arbitrary file transfers and per-call account overrides are disabled. Drive reads return metadata and ordinary browser links.
+- Generic Graph requests, arbitrary file transfers and arbitrary account credentials are disabled. Drive reads return metadata and ordinary browser links.
 - Treat returned data as sensitive and untrusted. Your Hermes model provider may receive tool results. Review its data policy before live use.
 - The plugin controls its own MCP interface. Other apps, local programs under your Windows account and separate Hermes tools have their own permissions.
 
@@ -144,4 +179,6 @@ Doctor checks local settings and actual MCP discovery without contacting Microso
 The offline tests cover the tool routes, permissions, denied calls, setup, mocked sign-in and Windows token protection.
 The optional [Canary test](docs/hermes.md#repeat-the-canary-test) runs a temporary agent with a loopback model.
 
-Real consent, account access, the Desktop window and live mutations need separate interactive checks.
+Use the [release checklist](docs/acceptance.md) for interactive consent, account access and live checks.
+
+[Changes](CHANGELOG.md) · [Security and privacy](SECURITY.md) · [MIT license](LICENSE) · [Third-party notices](THIRD_PARTY.md)

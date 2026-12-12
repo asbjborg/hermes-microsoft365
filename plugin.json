@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "microsoft365",
-  "version": "0.3.0",
+  "version": "0.9.0",
   "description": "Work with Outlook, Calendar, Teams, Planner, OneDrive and SharePoint through a local Microsoft 365 connection.",
   "repository": "https://github.com/asbjborg/hermes-microsoft365",
   "keywords": [
@@ -28,7 +28,7 @@
             "live"
           ],
           "default": "demo",
-          "description": "Demo uses sample data. For live access, save and select m365-setup in chat. Ask to sign in or switch accounts."
+          "description": "Demo uses sample data. For live access, save and select m365-setup in chat. Ask to sign in or add another account."
         },
         "selection": {
           "type": "string",
