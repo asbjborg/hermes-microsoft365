@@ -74,7 +74,8 @@ const inputs = {
   'create-shared-mailbox-reply-draft': { body: { Comment: 'Test' } },
   'send-mail': { body: { message: mail } },
   'send-shared-mailbox-mail': { body: { Message: mail } },
-  'get-calendar-view': { startDateTime: start.dateTime + 'Z', endDateTime: end.dateTime + 'Z' },
+  'get-calendar-view': { startDateTime: start.dateTime + 'Z', endDateTime: end.dateTime + 'Z',
+    select: 'subject,start,end,iCalUId,organizer,showAs,isCancelled,sensitivity' },
   'get-schedule': { body: { schedules: [recipient.emailAddress.address], startTime: start, endTime: end } },
   'create-calendar-event': { body: { subject: 'Test', start, end } },
   'update-calendar-event': { body: { subject: 'Changed' } },
@@ -147,6 +148,10 @@ test('every curated operation reaches its expected route on a loopback Graph stu
     assert.equal(req.method, endpoint.method.toUpperCase(), name);
     assert.equal(req.pathname, '/v1.0' + expected, name);
     assert.equal(req.etag, args['If-Match'], name);
+    if (name === 'get-calendar-view') {
+      assert.equal(req.searchParams.get('$select'), args.select);
+      assert.ok(tool.description.includes(args.select));
+    }
     if (args.body || endpoint.fixedBody) assert.deepEqual(JSON.parse(req.data), args.body || endpoint.fixedBody, name);
     if (args.search) {
       const key = name === 'search-sharepoint-sites' ? 'search' : '$search';
