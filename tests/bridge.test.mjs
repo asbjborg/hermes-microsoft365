@@ -235,3 +235,10 @@ test('drive results retain browser links and remove preauthenticated URLs', () =
   assert.match(result.content[0].text, /webUrl/);
   assert.doesNotMatch(JSON.stringify(result), /forbidden/);
 });
+
+test('local schema failures are distinct from Graph failures and redact input', () => {
+  const text = 'Input validation error: Invalid arguments for tool create-draft-email: private content';
+  const result = cleanResult({ isError: true, content: [{ type: 'text', text }] }, 'live');
+  assert.match(result.content[0].text, /before contacting Microsoft Graph/);
+  assert.doesNotMatch(JSON.stringify(result), /private content/);
+});

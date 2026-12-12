@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.3 · Draft approval fix
+
+- Normalize Outlook body formats before approval. Report local input failures separately from Microsoft Graph errors.
+
 ## 0.9.2 · Approval refresh fix
 
 - Keep an open review valid when the connection reloads after token renewal. Reject changed settings, accounts and payloads.

@@ -165,4 +165,25 @@ test('every curated operation reaches its expected route on a loopback Graph stu
       assert.match(JSON.parse(result.content[0].text).rawResponse, /^WEBVTT/);
     }
   }
+
+  const draft = surface(connection.tools.find(t => t.name === 'create-draft-email'), 'live');
+  for (const recipients of [{ toRecipients: [], ccRecipients: [], bccRecipients: [] }, { toRecipients: [] }]) {
+    const body = { subject: 'Demo', body: { contentType: 'Text', content: 'Keep Text unchanged' }, ...recipients };
+    const expected = { ...body, body: { ...body.body, contentType: 'text' } };
+    let reviewed;
+    const result = await execute(draft, { body }, session, (_, payload) => {
+      reviewed = payload.body;
+      return true;
+    }, () => {}, signal);
+    assert.ok(!result.isError, result.content[0].text);
+    assert.deepEqual(reviewed, expected);
+    assert.equal(body.body.contentType, 'Text');
+    assert.equal(requests.length, 1);
+    const req = requests.pop();
+    assert.equal(req.pathname, '/v1.0/me/messages');
+    assert.deepEqual(JSON.parse(req.data), expected);
+  }
+  await assert.rejects(execute(draft, { body: { body: { contentType: 'rtf' } } }, session,
+    () => assert.fail('invalid format reached approval'), () => {}, signal), /contentType/);
+  assert.equal(requests.length, 0);
 });

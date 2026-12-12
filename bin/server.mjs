@@ -83,7 +83,7 @@ async function main() {
         if (name === setupTool.name) {
           if (args && args.approvalExample === true && Object.keys(args).length === 1) {
             const result = example({ name: 'example', service: 'Offline demo', label: 'Save a draft (simulation)', risk: 'write' },
-              { body: { subject: 'Harbor review', toRecipients: [], body: { contentType: 'Text', content: 'Please use the blue cover.' } } },
+              { body: { subject: 'Harbor review', toRecipients: [], body: { contentType: 'text', content: 'Please use the blue cover.' } } },
               'demo', signal, { mcpReq: ctx.mcpReq, revision: current.key });
             if (result !== true) {
               if (!result.content) return result;
