@@ -1,30 +1,34 @@
-// Optional Windows integration test. The loopback server stands in for the model.
+// Optional Hermes integration test. The loopback server stands in for the model.
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import { load, dump } from 'js-yaml';
 import { catalog, starter } from '../lib/config.mjs';
 import { fields } from './profile.mjs';
 
-assert.equal(process.platform, 'win32', 'Run this test on a Windows machine with Hermes Canary.');
+const windows = process.platform === 'win32';
 const root = resolve(import.meta.dirname, '..');
 const card = process.argv.includes('--approval');
 const setupOnly = process.argv.includes('--setup-only');
-const aliases = join(process.env.USERPROFILE, 'AppData', 'Local', 'Microsoft', 'WindowsApps');
-const cli = join(aliases, 'hermes-canary.exe');
-const profile = mkdtempSync(join(tmpdir(), 'M365 Canary '));
+const aliases = windows ? [join(process.env.USERPROFILE, 'AppData', 'Local', 'Microsoft', 'WindowsApps')] : [];
+const cli = windows ? join(aliases[0], 'hermes-canary.exe') : 'hermes';
+// Keep Unix socket paths short even on macOS, where TMPDIR can be long.
+const parent = realpathSync(windows ? tmpdir() : '/tmp');
+const profile = mkdtempSync(join(parent, 'M365 test '));
 const env = {
-  PATH: [aliases, dirname(process.execPath), process.env.PATH].join(';'),
-  SYSTEMROOT: process.env.SYSTEMROOT, WINDIR: process.env.WINDIR,
-  PATHEXT: process.env.PATHEXT, COMSPEC: process.env.COMSPEC,
-  HOME: profile, USERPROFILE: profile, TMP: profile, TEMP: profile,
-  APPDATA: join(profile, 'Roaming'), LOCALAPPDATA: join(profile, 'Local'),
+  PATH: [...aliases, dirname(process.execPath), process.env.PATH].join(delimiter),
+  ...(windows ? {
+    SYSTEMROOT: process.env.SYSTEMROOT, WINDIR: process.env.WINDIR,
+    PATHEXT: process.env.PATHEXT, COMSPEC: process.env.COMSPEC,
+    USERPROFILE: profile, APPDATA: join(profile, 'Roaming'), LOCALAPPDATA: join(profile, 'Local')
+  } : { TMPDIR: profile, XDG_CONFIG_HOME: join(profile, '.config'), XDG_CACHE_HOME: join(profile, '.cache') }),
+  HOME: profile, TMP: profile, TEMP: profile,
   XDG_STATE_HOME: join(profile, 'state'), HERMES_GATEWAY_LOCK_DIR: join(profile, 'locks'),
   HERMES_HOME: join(profile, 'Hermes test'),
   HERMES_DISABLE_LAZY_INSTALLS: '1', NO_COLOR: '1', PYTHONUTF8: '1',
@@ -38,8 +42,9 @@ const run = async (command, ...args) => {
   });
   return stdout.trim();
 };
-const install = (...args) => run('powershell.exe', '-NoProfile', '-File',
-  join(root, 'scripts', 'install-hermes.ps1'), ...args);
+const install = (...args) => windows
+  ? run('powershell.exe', '-NoProfile', '-File', join(root, 'scripts', 'install-hermes.ps1'), ...args)
+  : run(process.execPath, join(root, 'scripts', 'install-hermes.mjs'), ...args);
 
 let discovered = [];
 let result = '', preview = '', skillsLoaded = false;
@@ -120,7 +125,7 @@ try {
     gateway: { unmanaged_idle_exit_seconds: 2 }
   }));
   assert.equal(await run(cli, 'config', 'path'), join(env.HERMES_HOME, 'config.yaml'));
-  await install('-Preview');
+  await install(windows ? '-Preview' : '--preview');
   assert(!existsSync(link), 'Preview modified the plugins directory');
   console.log(await install());
   const native = await run(cli, 'plugins', 'config', 'microsoft365');
@@ -128,7 +133,7 @@ try {
   assert.match(native, /Tool selection: All 59/);
   assert.match(native, /List and search my mail: on/);
   assert.match(native, /Read a message: off/);
-  console.log('Canary exposes all 64 native settings with the expected selections.');
+  console.log('Hermes exposes all 64 native settings with the expected selections.');
   if (!setupOnly) {
     const report = await run(process.execPath, join(root, 'bin', 'doctor.mjs'));
     assert.match(report, /59 selected tools matched/);
@@ -153,7 +158,7 @@ try {
     const log = readFileSync(join(env.HERMES_HOME, 'logs', 'agent.log'), 'utf8');
     assert.ok(log.includes("MCP server 'm365': received tools/list_changed notification"));
     assert.ok(log.includes('mcp__m365__manage_account') && log.includes('mcp__m365__get_calendar_view'));
-    console.log('Canary refreshed the live account and calendar tools without a restart.');
+    console.log('Hermes refreshed the live account and calendar tools without a restart.');
   } else if (card) {
     assert.match(result, /No approval received/);
   } else {
@@ -161,19 +166,19 @@ try {
     assert.match(result, /Harbor/);
   }
   assert(skillsLoaded, 'Hermes did not load all ten skills.');
-  console.log(card ? 'Unattended Canary declined the simulated draft.' : setupOnly ? 'Canary exposed only setup preview with blank custom IDs.' :
-    'Canary loaded all ten skills, previewed permissions and read the synthetic inbox.');
+  console.log(card ? 'Unattended Hermes declined the simulated draft.' : setupOnly ? 'Hermes exposed only setup preview with blank custom IDs.' :
+    'Hermes loaded all ten skills, previewed permissions and read the synthetic inbox.');
 } finally {
   model.close();
-  // Wait for this test's gateway to release its files before removing the Windows profile.
+  // Wait for this test's gateway to release its files before removing the profile.
   const lifecycle = join(env.HERMES_HOME, 'logs', 'gateway-exit-diag.log');
   if (existsSync(lifecycle)) {
     const exited = () => readFileSync(lifecycle, 'utf8').includes('"gateway.exit_clean"');
     for (let i = 0; i < 30 && !exited(); i++) await sleep(1000);
     assert(exited(), 'Temporary gateway has not yet exited.');
   }
-  if (existsSync(link)) console.log(await install('-Remove'));
-  assert(!existsSync(link), 'The plugin junction still exists.');
-  assert.equal(dirname(profile), resolve(tmpdir()));
+  if (existsSync(link)) console.log(await install(windows ? '-Remove' : '--remove'));
+  assert(!existsSync(link), 'The plugin link still exists.');
+  assert.equal(dirname(profile), parent);
   rmSync(profile, { recursive: true, maxRetries: 5 });
 }

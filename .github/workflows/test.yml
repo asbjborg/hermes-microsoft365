@@ -53,3 +53,36 @@ jobs:
       - if: matrix.storage == 'DPAPI' || matrix.storage == 'Headless'
         run: npm test
       - run: npm run demo
+
+  hermes:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts --omit=optional --no-audit --no-fund
+      - name: Install pinned Hermes with its locked MCP dependencies
+        shell: bash
+        env:
+          HERMES_REV: 405e2a59d9d7803d1330260029ddc7b1a415e38f
+        run: |
+          python3 -m venv "$RUNNER_TEMP/tooling"
+          "$RUNNER_TEMP/tooling/bin/pip" install uv==0.13.15
+          src="$RUNNER_TEMP/hermes-src"
+          mkdir "$src"
+          curl -fsSL --retry 3 "https://codeload.github.com/NousResearch/hermes-agent/tar.gz/$HERMES_REV" |
+            tar xz --strip-components=1 -C "$src"
+          (cd "$src" && "$RUNNER_TEMP/tooling/bin/uv" sync --frozen --extra mcp --python 3.14)
+          echo "$src/.venv/bin" >> "$GITHUB_PATH"
+      - run: node tests/hermes.mjs
+      - run: node tests/hermes.mjs --approval
+      - run: node tests/hermes.mjs --setup-only

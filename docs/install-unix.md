@@ -52,7 +52,7 @@ Choose your tools and follow the [sign-in guide](sign-in.md). Start with read ac
 - **Desktop** — Start a new chat and select `m365-setup`.
 - **Headless** — Use `npm run login` from the plugin folder in a private terminal on the host.
   Complete device sign-in on a trusted device. Keep codes out of chat and log files.
-  Give the gateway and the login terminal the same profile and `M365_KEY_FILE` path.
+  Register the private key path with `node bin/key-file.mjs /absolute/path/to/key` in the same profile as the gateway.
 
 Only an interactive client with MCP form support can approve a write.
 
@@ -78,3 +78,17 @@ node scripts/install-hermes.mjs --remove
 The installer removes only its matching symbolic link under the profile's real `plugins` directory.
 It preserves the checkout, settings and saved sessions. If activation failed after linking, rerun setup or use these removal commands.
 Use this installer to manage the link. Hermes refuses to change checkout files outside its own plugins directory.
+
+## Repeat the isolated integration checks
+
+With `hermes` on your path, run these checks from the checkout.
+Each uses a temporary Hermes home, a loopback model and synthetic data.
+
+```sh
+node tests/hermes.mjs
+node tests/hermes.mjs --approval
+node tests/hermes.mjs --setup-only
+```
+
+The checks cover the installer, settings, skills, demo inbox, unattended approval refusal and tool refresh after configuration changes.
+Desktop sign-in and real Microsoft access require separate verification.
