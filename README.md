@@ -32,9 +32,20 @@ The installer links this checkout to the selected Hermes profile. Keep the direc
 Restart Hermes Desktop. Open **Settings → Plugins → Microsoft 365** or use the gear on its plugin row.
 
 - Keep **Connection** on `demo` for the first check. The default switches enable two Outlook reads and one calendar read.
-- Each operation shows its Graph permission. Enable only the operations you need. Turn every switch off to expose zero tools.
+- Choose **Tool selection**. Only **Manual** uses the individual switches. Each switch shows its Graph permission.
 - Save your changes. Restart Hermes to reload the tool list. The previous session refuses Graph calls after a change.
 - Run `npm.cmd run doctor` to check discovery and see the combined Graph permissions. No Microsoft sign-in is required.
+
+| Tool selection | Active operations |
+| --- | --- |
+| Manual (default) | Your individual switches. Return here to use your saved picks. |
+| Starter | Two Outlook reads and one calendar read |
+| All reads | All 42 reads, including shared mail, Teams transcripts and SharePoint |
+| All 59 (send + delete) | All reads and changes, including sends, invitations and deletion |
+| None | No operations or setup preview |
+
+Presets override the switches without moving them. To exclude even one operation, select **Manual** and review the switches before saving.
+Try broad presets in demo first. Check the requested scopes before signing in. Each live change still needs Windows approval.
 
 Try this in a new chat.
 
@@ -56,7 +67,7 @@ With the defaults, expect three reads and two permissions, `Calendars.Read` and 
 
 ## Connect a real account
 
-1. In the plugin settings, set **Connection** to `live`. Keep the three default reads.
+1. In the plugin settings, set **Connection** to `live`. Choose **Starter** for the three default reads.
 2. Use `builtin` for Softeria's app. For `custom`, enter the two IDs for [your Entra public client](docs/sign-in.md).
 3. Save your changes. Check for `Mail.Read` and `Calendars.Read` with `npm.cmd run doctor`.
 4. Run `npm.cmd run login` in your interactive terminal. Follow Microsoft's device sign-in instructions. Keep the code private.

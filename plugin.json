@@ -30,6 +30,19 @@
           "default": "demo",
           "description": "Demo uses sample data. For live access, save, run npm.cmd run login from the checkout and restart Hermes."
         },
+        "selection": {
+          "type": "string",
+          "label": "Tool selection",
+          "choices": [
+            "Manual",
+            "Starter",
+            "All reads",
+            "All 59 (send + delete)",
+            "None"
+          ],
+          "default": "Manual",
+          "description": "Only Manual uses the switches below. Presets override them and keep your picks. Starter enables 3 reads. All reads enables 42. All 59 includes writes, sends and deletion. Each live change needs approval."
+        },
         "client": {
           "type": "string",
           "label": "Microsoft sign-in",

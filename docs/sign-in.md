@@ -87,6 +87,6 @@ Run `npm.cmd test` for the installed server and mock Graph tests. Windows also e
 Tests use temporary directories. The local demo uses fixed sample records. It does not emulate Graph search, ordering, filtering, pagination or availability calculations.
 
 Use `node tests/hermes.mjs` with [Hermes Desktop Canary](hermes.md#repeat-the-canary-test) to exercise the agent with a loopback model.
-The test also reads the native form through the Canary CLI and checks all 63 fields.
+The test also reads the native form through the Canary CLI and checks all 64 fields.
 
 These checks cannot establish access in your tenant. Verify the Desktop window, consent and real service responses with the live checks above.

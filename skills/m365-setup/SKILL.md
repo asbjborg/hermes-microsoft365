@@ -14,7 +14,7 @@ Use Hermes tool search if needed. Call only `mcp__m365__setup_preview` with `{}`
 This local check needs no sign-in. Never use a shell, read profile files, change settings or call Graph during setup.
 Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or full logs.
 
-- Show the saved mode, client, operation count and any enabled writes, sends or deletes.
+- Show the saved mode, client, Tool selection, effective operation count and any enabled writes, sends or deletes.
 - For a permission request, print `requestedDelegatedScopes` verbatim, one per line in a copyable block.
   Explain which switches need each scope. A broader permission can cover several reads.
   Keep the combined list intact. Do not add scopes from individual switches.
@@ -23,7 +23,7 @@ Never ask for tokens, secrets, device codes, screenshots of sign-in prompts or f
 - If invoked without a question, offer three choices after the summary. **Try the demo**, **Connect an account**, or **Review permissions**.
 
 If the tool is missing, check the selected agent and enabled plugin in **Settings → Plugins → microsoft365**.
-With every switch off, no tools appear. Suggest enabling one intended read, saving and restarting Hermes.
+**None** or **Manual** with every switch off hides all tools. Suggest **Manual** with one intended read, saving and restarting Hermes.
 If settings are invalid, check the client choice and both custom IDs locally. Never guess the saved permissions.
 
 ## Choose the minimum access
@@ -32,7 +32,10 @@ Ask what the user wants to do if unclear. Call the preview with a `service` from
 Use `selected` and `availableToEnable` to recommend only the necessary switches. Keep disabled operations separate from saved access.
 For a morning brief, suggest **List and search my mail**, **Read a message** and **See my agenda for a date range**.
 Leave changes, sends and deletions off unless specifically requested. Explain that live changes require individual Windows approval.
-Have the user select the intended agent under **Applies to**, change the switches and click **Save settings**.
+Have the user select the intended agent under **Applies to**. Only **Manual** uses the individual switches.
+Presets override the switches without changing their positions. **Starter** enables three reads. **All reads** enables 42 reads.
+**All 59 (send + delete)** includes writes, invitations, sends and deletion. Recommend broad presets only on explicit request.
+Review the selection before clicking **Save settings**. Returning to **Manual** restores previous picks, which can include writes.
 Run the preview again after saving. Unsaved changes are invisible. Restart Hermes before using changed Graph tools.
 
 ## Connect or test

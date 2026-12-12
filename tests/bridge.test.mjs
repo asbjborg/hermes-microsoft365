@@ -64,7 +64,7 @@ test('selection controls discovery and calls even with hostile ambient variables
 
 test('all reads visible with no writes, cross-service demo and traversal protection', async t => {
   const reads = catalog.filter(t => t.risk === 'read').map(t => t.name);
-  const { client } = await server(t, { ...starter(), tools: reads });
+  const { client } = await server(t, { ...starter(), tools: ['send-mail'], selection: 'All reads' });
   const { tools } = await client.listTools();
   assert.deepEqual(tools.map(tool => tool.name).sort(), [...reads, 'setup-preview'].sort());
   for (const tool of tools) {
@@ -133,6 +133,17 @@ test('no local or Graph tools when all switches are off', async t => {
   const { client } = await server(t, { ...starter(), tools: [] });
   assert.deepEqual((await client.listTools()).tools, []);
   assert.equal((await client.callTool({ name: 'setup-preview', arguments: {} })).isError, true);
+});
+
+test('all preset keeps demo immutable and switching to None revokes existing calls', async t => {
+  const config = { ...starter(), selection: 'All 59 (send + delete)', tools: [] };
+  const { client, dir } = await server(t, config);
+  assert.equal((await client.listTools()).tools.length, 60);
+  const send = await client.callTool({ name: 'send-mail', arguments: { body: {} } });
+  assert.match(send.content[0].text, /No changes/);
+  saveSettings(dir, { ...config, selection: 'None' });
+  const stale = await client.callTool({ name: 'list-mail-messages', arguments: {} });
+  assert.match(stale.content[0].text, /Restart Hermes/);
 });
 
 test('cancellation, forged approvals and stale settings stop requests before dispatch', async () => {
